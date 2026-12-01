@@ -4,6 +4,7 @@ import { publicEventLimiter, publicWriteLimiter } from '../middleware/rateLimite
 import * as ctrl from '../controllers/public.controller.js';
 import {
   enrollBody, eventBody, feedbackBody, orderLookupParams, orderLookupQuery, placeOrderBody, slugParams, staffCallBody,
+  tableSessionParams,
 } from '../validators/public.validator.js';
 
 /** Unauthenticated endpoints used by the customer table app. Venue is addressed by public slug. */
@@ -25,6 +26,7 @@ router.get(
   validate({ params: orderLookupParams, query: orderLookupQuery }),
   ctrl.getOrder
 );
+router.get('/venues/:slug/tables/:table/session', publicEventLimiter, validate({ params: tableSessionParams }), ctrl.tableSession);
 router.post('/venues/:slug/staff-calls', publicWriteLimiter, bySlug, validate({ body: staffCallBody }), ctrl.callStaff);
 
 export default router;

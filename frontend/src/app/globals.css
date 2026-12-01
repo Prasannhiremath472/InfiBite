@@ -83,3 +83,24 @@ body {
   background: linear-gradient(145deg, #ffffff 0%, #f7f3ee 100%);
   border: 1px solid #ebdccf;
 }
+
+/* Printing a bill: show only the receipt (#print-bill), sized like an 80 mm thermal receipt */
+@media print {
+  @page {
+    margin: 6mm;
+  }
+  body * {
+    visibility: hidden !important;
+  }
+  #print-bill,
+  #print-bill * {
+    visibility: visible !important;
+  }
+  #print-bill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: 80mm;
+  }
+}

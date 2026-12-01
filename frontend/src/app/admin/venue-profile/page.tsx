@@ -32,6 +32,8 @@ export default function VenueProfilePage() {
     city: activeVenue.city,
     location: activeVenue.location,
     postcode: activeVenue.postcode,
+    gstin: activeVenue.gstin ?? "",
+    fssaiNumber: activeVenue.fssaiNumber ?? "",
     phone: activeVenue.phone,
     email: activeVenue.email,
     heroImage: activeVenue.heroImage,
@@ -59,6 +61,8 @@ export default function VenueProfilePage() {
       city: formData.city,
       location: formData.location,
       postcode: formData.postcode,
+      gstin: formData.gstin.trim().toUpperCase(),
+      fssaiNumber: formData.fssaiNumber.trim(),
       phone: formData.phone,
       email: formData.email,
       heroImage: formData.heroImage,
@@ -161,10 +165,13 @@ export default function VenueProfilePage() {
                   }
                   className="w-full px-3 py-2 bg-zinc-50 border border-zinc-200 rounded-xl"
                 >
+                  <option value="Authentic Indian Canteen">Authentic Indian Canteen</option>
+                  <option value="Restaurant">Restaurant</option>
                   <option value="Café & Bakery">Café & Bakery</option>
-                  <option value="Gastropub & Hearth">Gastropub & Hearth</option>
-                  <option value="Coastal Bistro & Bar">Coastal Bistro & Bar</option>
-                  <option value="Boutique Hotel Dining">Boutique Hotel Dining</option>
+                  <option value="Dhaba & Highway Eatery">Dhaba & Highway Eatery</option>
+                  <option value="Cloud Kitchen">Cloud Kitchen</option>
+                  <option value="Sweet Shop & Snacks">Sweet Shop & Snacks</option>
+                  <option value="Hotel Dining">Hotel Dining</option>
                 </select>
               </div>
 
@@ -220,15 +227,52 @@ export default function VenueProfilePage() {
 
               <div>
                 <label className="font-semibold text-zinc-700 block mb-1">
-                  Postcode
+                  PIN code
                 </label>
                 <input
                   type="text"
                   value={formData.postcode}
+                  inputMode="numeric"
+                  maxLength={6}
                   onChange={(e) =>
                     setFormData({ ...formData, postcode: e.target.value })
                   }
                   className="w-full px-3 py-2 bg-zinc-50 border border-zinc-200 rounded-xl"
+                />
+              </div>
+
+              <div>
+                <label className="font-semibold text-zinc-700 block mb-1" htmlFor="venue-gstin">
+                  GSTIN <span className="font-normal text-zinc-400">(printed on bills)</span>
+                </label>
+                <input
+                  id="venue-gstin"
+                  type="text"
+                  value={formData.gstin}
+                  maxLength={15}
+                  placeholder="e.g. 27ABCDE1234F1Z5"
+                  onChange={(e) =>
+                    setFormData({ ...formData, gstin: e.target.value.toUpperCase() })
+                  }
+                  className="w-full px-3 py-2 bg-zinc-50 border border-zinc-200 rounded-xl font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="font-semibold text-zinc-700 block mb-1" htmlFor="venue-fssai">
+                  FSSAI licence no. <span className="font-normal text-zinc-400">(printed on bills)</span>
+                </label>
+                <input
+                  id="venue-fssai"
+                  type="text"
+                  value={formData.fssaiNumber}
+                  inputMode="numeric"
+                  maxLength={14}
+                  placeholder="14 digits"
+                  onChange={(e) =>
+                    setFormData({ ...formData, fssaiNumber: e.target.value.replace(/\D/g, "") })
+                  }
+                  className="w-full px-3 py-2 bg-zinc-50 border border-zinc-200 rounded-xl font-mono"
                 />
               </div>
 

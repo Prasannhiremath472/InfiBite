@@ -17,21 +17,21 @@ export default function BillingPage() {
     {
       id: "INV-2026-1102",
       date: "01 Nov 2026",
-      amount: "£79.00",
+      amount: "₹6,499.00",
       status: "Paid",
       pdf: "#",
     },
     {
       id: "INV-2026-1002",
       date: "01 Oct 2026",
-      amount: "£79.00",
+      amount: "₹6,499.00",
       status: "Paid",
       pdf: "#",
     },
     {
       id: "INV-2026-0902",
       date: "01 Sep 2026",
-      amount: "£79.00",
+      amount: "₹6,499.00",
       status: "Paid",
       pdf: "#",
     },
@@ -49,7 +49,7 @@ export default function BillingPage() {
             <Badge variant="purple">Pro Plan</Badge>
           </div>
           <p className="text-sm text-zinc-500 mt-0.5">
-            Manage your UK SaaS subscription tier, active venues quota, and HMRC VAT invoices.
+            Manage your Hospitalia subscription tier, active venues quota, and GST tax invoices.
           </p>
         </div>
       </div>
@@ -69,7 +69,7 @@ export default function BillingPage() {
               Hospitalia Pro
             </h2>
             <p className="text-sm text-emerald-100/90 mt-1 max-w-lg leading-relaxed">
-              Full multi-tenant access for up to 5 UK venues, unlimited QR & NFC plaques, Apple & Google Wallet passes, and allergen compliance matrices.
+              Full multi-tenant access for up to 5 venues, unlimited QR & NFC plaques, Apple & Google Wallet passes, and allergen compliance matrices.
             </p>
 
             <div className="flex flex-wrap items-center gap-4 mt-6 text-xs text-emerald-200">
@@ -79,7 +79,7 @@ export default function BillingPage() {
               </div>
               <div className="flex items-center gap-1.5">
                 <Check className="w-4 h-4 text-emerald-400" />
-                <span>UK 14-Allergen Matrix</span>
+                <span>14-Allergen Matrix</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <Check className="w-4 h-4 text-emerald-400" />
@@ -91,8 +91,8 @@ export default function BillingPage() {
           <div className="text-left md:text-right bg-white/10 p-5 rounded-2xl border border-white/15 backdrop-blur-sm shrink-0">
             <span className="text-xs text-emerald-300 font-medium">Billed Monthly</span>
             <div className="text-3xl font-extrabold text-white mt-1">
-              £79.00{" "}
-              <span className="text-xs font-normal text-emerald-200">+ VAT</span>
+              ₹6,499.00{" "}
+              <span className="text-xs font-normal text-emerald-200">+ 18% GST</span>
             </div>
             <p className="text-[10px] text-emerald-300 mt-1">
               Next renewal: 01 Dec 2026
@@ -118,9 +118,9 @@ export default function BillingPage() {
       <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-card overflow-hidden">
         <div className="p-5 border-b border-zinc-100 flex items-center justify-between">
           <h3 className="text-sm font-bold text-zinc-900">
-            HMRC VAT Billing History
+            GST Billing History
           </h3>
-          <Badge variant="outline">UK Registered: GB 924 8192 10</Badge>
+          <Badge variant="outline">GST tax invoices</Badge>
         </div>
 
         <table className="w-full text-left text-xs">
@@ -128,7 +128,7 @@ export default function BillingPage() {
             <tr>
               <th className="p-4">Invoice Reference</th>
               <th className="p-4">Billing Date</th>
-              <th className="p-4">Amount (GBP)</th>
+              <th className="p-4">Amount (INR)</th>
               <th className="p-4">Status</th>
               <th className="p-4 text-right">PDF</th>
             </tr>
@@ -147,7 +147,7 @@ export default function BillingPage() {
                 <td className="p-4 text-right">
                   <button
                     onClick={() =>
-                      alert(`Downloading UK HMRC Tax Invoice ${inv.id}`)
+                      alert(`Downloading GST Tax Invoice ${inv.id}`)
                     }
                     className="p-1.5 text-zinc-500 hover:text-zinc-900 rounded-lg hover:bg-zinc-100"
                     title="Download invoice"

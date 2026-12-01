@@ -1,7 +1,9 @@
 import { pool, exec } from '../config/database.js';
+import { likeEscape } from '../utils/pagination.js';
 import { mapOrder, mapStaffCall } from '../models/order.model.js';
 
-async function attachItems(rows) {
+/** Attach line items to raw order rows and map them to API objects. */
+export async function hydrateOrders(rows) {
   if (!rows.length) return [];
   const [items] = await pool.query('SELECT * FROM order_items WHERE order_id IN (?) ORDER BY id ASC', [rows.map((r) => r.id)]);
   const byOrder = new Map();
@@ -21,8 +23,8 @@ export async function insert(conn, o) {
   );
   if (o.items.length) {
     await conn.query(
-      'INSERT INTO order_items (order_id, menu_item_id, name, name_mr, unit_price, quantity) VALUES ?',
-      [o.items.map((i) => [o.id, i.menuItemId, i.name, i.nameMr ?? null, i.unitPrice, i.quantity])]
+      'INSERT INTO order_items (order_id, menu_item_id, name, name_mr, unit_price, gst_rate, quantity) VALUES ?',
+      [o.items.map((i) => [o.id, i.menuItemId, i.name, i.nameMr ?? null, i.unitPrice, i.gstRate ?? 0, i.quantity])]
     );
   }
 }
@@ -30,7 +32,7 @@ export async function insert(conn, o) {
 export async function findById(venueId, id, conn) {
   const [rows] = await exec(conn).query('SELECT * FROM orders WHERE venue_id = ? AND id = ? LIMIT 1', [venueId, id]);
   if (!rows[0]) return null;
-  return (await attachItems(rows))[0];
+  return (await hydrateOrders(rows))[0];
 }
 
 /** Guest lookup: order number + secret token hash must both match. */
@@ -40,7 +42,7 @@ export async function findForGuest(venueId, orderNumber, tokenHash) {
     [venueId, orderNumber, tokenHash]
   );
   if (!rows[0]) return null;
-  return (await attachItems(rows))[0];
+  return (await hydrateOrders(rows))[0];
 }
 
 export async function list(venueId, f) {
@@ -48,14 +50,23 @@ export async function list(venueId, f) {
   const params = [venueId];
   if (f.status) { where.push('status = ?'); params.push(f.status); }
   if (f.active) where.push("status IN ('received','preparing','ready')");
+  if (f.done) where.push("status IN ('served','cancelled')");
   if (f.tableNumber) { where.push('table_number = ?'); params.push(f.tableNumber); }
+  if (f.start) { where.push('placed_at >= ?'); params.push(f.start); }
+  if (f.end) { where.push('placed_at < ?'); params.push(f.end); }
+  if (f.search) {
+    const like = `%${likeEscape(f.search)}%`;
+    where.push(`(order_number LIKE ? OR table_number LIKE ? OR EXISTS (
+      SELECT 1 FROM order_items oi WHERE oi.order_id = orders.id AND (oi.name LIKE ? OR oi.name_mr LIKE ?)))`);
+    params.push(like, like, like, like);
+  }
   const whereSql = where.join(' AND ');
   const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM orders WHERE ${whereSql}`, params);
   const [rows] = await pool.query(
     `SELECT * FROM orders WHERE ${whereSql} ORDER BY placed_at DESC, id ASC LIMIT ? OFFSET ?`,
     [...params, f.limit, f.offset]
   );
-  return { items: await attachItems(rows), total };
+  return { items: await hydrateOrders(rows), total };
 }
 
 export async function updateStatus(venueId, id, status) {

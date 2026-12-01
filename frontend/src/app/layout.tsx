@@ -6,7 +6,7 @@ import { HospitaliaProvider } from "@/context/HospitaliaContext";
 
 export const metadata: Metadata = {
   title: "HOSPITALIA — Smart QR & NFC Hospitality SaaS Platform",
-  description: "Enterprise guest engagement and digital operations platform for UK hospitality venues.",
+  description: "Enterprise guest engagement and digital operations platform for restaurants, canteens and cafés in India.",
 };
 
 export default function RootLayout({

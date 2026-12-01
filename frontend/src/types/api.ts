@@ -105,3 +105,96 @@ export const EMPTY_ANALYTICS: AnalyticsData = {
   reviewClicksDelta: 0,
   qrVsNfc: { qr: 0, nfc: 0 },
 };
+
+// ---- Orders & staff calls (admin) ----
+export interface AdminOrder extends Omit<GuestOrder, "accessToken"> {
+  id: string;
+  venueId: string;
+  updatedAt: string;
+}
+
+export type StaffCallReason = "general" | "water" | "bill" | "cutlery" | "clean";
+export type StaffCallStatus = "open" | "acknowledged" | "resolved";
+
+export interface StaffCall {
+  id: string;
+  venueId: string;
+  tableNumber: string;
+  reason: StaffCallReason;
+  note: string;
+  status: StaffCallStatus;
+  createdAt: string;
+  resolvedAt?: string;
+}
+
+// ---- Table billing ----
+export type BillStatus = "pending" | "paid" | "void";
+export type PaymentMethod = "cash" | "upi" | "card" | "other";
+
+export interface BillItem {
+  name: string;
+  nameMr?: string;
+  unitPrice: number;
+  gstRate: number;
+  quantity: number;
+  lineTotal: number;
+}
+
+export interface Bill {
+  id: string;
+  venueId: string;
+  billNumber: string;
+  tableNumber: string;
+  status: BillStatus;
+  subtotal: number; // GST-inclusive
+  discount: number;
+  taxableValue: number;
+  cgst: number;
+  sgst: number;
+  roundOff: number;
+  total: number; // payable, rounded to the rupee
+  paymentMethod?: PaymentMethod;
+  paymentReference?: string;
+  notes: string;
+  createdAt: string;
+  paidAt?: string;
+  voidedAt?: string;
+  items: BillItem[];
+  orders: { id: string; orderId: string }[];
+}
+
+/** One table on the staff "open tables" board. */
+export interface TableSummary {
+  tableNumber: string;
+  orders: AdminOrder[];
+  itemCount: number;
+  subtotal: number;
+  notServed: number;
+  oldestAt: string | null;
+  pendingBill: Bill | null;
+}
+
+/** What a guest sees for their table in the customer app. */
+export interface TableSession {
+  tableNumber: string;
+  orders: {
+    orderId: string;
+    status: OrderStatus;
+    placedAt: string;
+    totalAmount: number;
+    items: { name: string; nameMr?: string; quantity: number; unitPrice: number }[];
+  }[];
+  runningTotal: number;
+  bill: {
+    billNumber: string;
+    status: BillStatus;
+    subtotal: number;
+    discount: number;
+    taxableValue: number;
+    cgst: number;
+    sgst: number;
+    roundOff: number;
+    total: number;
+  } | null;
+  justPaid: { billNumber: string; total: number; paidAt: string } | null;
+}

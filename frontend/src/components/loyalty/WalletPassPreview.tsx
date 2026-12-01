@@ -132,7 +132,7 @@ export const WalletPassPreview: React.FC<WalletPassPreviewProps> = ({
             <div>
               <p className="text-[9px] text-emerald-400">Card ID</p>
               <p className="text-[11px] font-mono text-zinc-200">
-                {member?.id ? `HSP-${member.id.toUpperCase()}` : "HSP-M8849-UK"}
+                {member?.id ? `HSP-${member.id.toUpperCase()}` : "HSP-M8849"}
               </p>
             </div>
           </div>

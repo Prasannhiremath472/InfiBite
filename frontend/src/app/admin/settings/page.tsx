@@ -55,7 +55,7 @@ export default function SettingsPage() {
             Account & System Settings
           </h1>
           <p className="text-sm text-zinc-500 mt-0.5">
-            Configure platform preferences, administrative notifications, UK GDPR controls and demo state.
+            Configure platform preferences, administrative notifications, privacy controls and demo state.
           </p>
         </div>
 
@@ -135,7 +135,7 @@ export default function SettingsPage() {
             <div className="flex items-center justify-between p-3 rounded-xl bg-zinc-50 border border-zinc-100">
               <div>
                 <span className="font-bold text-zinc-800 block">
-                  Weekly UK Hospitality KPI Digest
+                  Weekly Business KPI Digest
                 </span>
                 <span className="text-[11px] text-zinc-500">
                   Receive Mondays at 08:00 summary of scans, menu views and reviews.

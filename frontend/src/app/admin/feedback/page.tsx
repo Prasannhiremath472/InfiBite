@@ -18,7 +18,7 @@ import { FeedbackItem } from "@/types";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Drawer } from "@/components/ui/Drawer";
-import { formatDateUK, formatTimeUK } from "@/lib/utils";
+import { formatDate, formatTime } from "@/lib/utils";
 
 export default function FeedbackPage() {
   const { activeVenue, activeVenueFeedback } = useHospitalia();
@@ -166,7 +166,7 @@ export default function FeedbackPage() {
                     </span>
                   )}
                   <span className="text-[11px] text-zinc-400">
-                    Submitted: {formatDateUK(fb.submittedAt)} at {formatTimeUK(fb.submittedAt)}
+                    Submitted: {formatDate(fb.submittedAt)} at {formatTime(fb.submittedAt)}
                   </span>
                 </div>
 
@@ -182,7 +182,7 @@ export default function FeedbackPage() {
                   <span>
                     {fb.status === "Delivered"
                       ? "Delivered to inbox"
-                      : `Delivery at ${formatTimeUK(fb.scheduledDeliveryTime)} (${fb.delayHours}h delay)`}
+                      : `Delivery at ${formatTime(fb.scheduledDeliveryTime)} (${fb.delayHours}h delay)`}
                   </span>
                 </div>
                 <span className="text-[10px] text-zinc-400">
@@ -222,8 +222,8 @@ export default function FeedbackPage() {
               <p className="text-[11px] text-zinc-500">
                 Scheduled delivery time:{" "}
                 <strong>
-                  {formatDateUK(selectedFeedback.scheduledDeliveryTime)} at{" "}
-                  {formatTimeUK(selectedFeedback.scheduledDeliveryTime)}
+                  {formatDate(selectedFeedback.scheduledDeliveryTime)} at{" "}
+                  {formatTime(selectedFeedback.scheduledDeliveryTime)}
                 </strong>{" "}
                 ({selectedFeedback.delayHours}-hour buffer applied).
               </p>
@@ -253,7 +253,7 @@ export default function FeedbackPage() {
 
             {/* Privacy Safeguard Note */}
             <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-emerald-900 space-y-1">
-              <span className="font-bold block">UK Privacy Safeguard</span>
+              <span className="font-bold block">Guest Privacy Safeguard</span>
               <p className="text-[11px] text-emerald-800 leading-relaxed">
                 Table coordinates and guest account profiles are completely disconnected from this record. This ensures uninhibited, candid feedback without compromising staff or customer relations.
               </p>

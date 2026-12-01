@@ -14,8 +14,8 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { useHospitalia } from "@/context/HospitaliaContext";
-import { UK_ALLERGENS } from "@/data/allergens";
-import { UKAllergen } from "@/types";
+import { ALLERGENS } from "@/data/allergens";
+import { Allergen } from "@/types";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { AllergenMatrixModal } from "@/components/allergens/AllergenMatrixModal";
@@ -29,7 +29,7 @@ export default function AllergensPage() {
   const [savedWarning, setSavedWarning] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
 
-  const filteredAllergens = UK_ALLERGENS.filter(
+  const filteredAllergens = ALLERGENS.filter(
     (a) =>
       a.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       a.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -48,12 +48,12 @@ export default function AllergensPage() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight text-zinc-900">
-              UK Regulated 14 Allergens & Food Safety
+              Major Allergens & Food Safety
             </h1>
-            <Badge variant="emerald">Natasha&apos;s Law Compliant</Badge>
+            <Badge variant="emerald">Allergen Declarations</Badge>
           </div>
           <p className="text-sm text-zinc-500 mt-0.5">
-            Full compliance suite for the 14 declarable allergens under UK Food Information Regulations (FIR).
+            Declare the 14 major food allergens for every dish and keep a live allergen matrix for your team and guests.
           </p>
         </div>
 
@@ -71,10 +71,10 @@ export default function AllergensPage() {
           <ShieldCheck className="w-6 h-6 text-emerald-300 shrink-0 mt-0.5" />
           <div>
             <h3 className="text-sm font-bold tracking-tight text-white">
-              Food Standards Agency (FSA) Mandate
+              Allergen Information for Guests
             </h3>
             <p className="text-xs text-emerald-100/90 mt-1 max-w-2xl leading-relaxed">
-              UK law requires hospitality providers to provide accurate written or verifiable digital allergen information for all food sold unpacked. Hospitalia automatically generates your real-time compliance ledger directly from registered recipes.
+              Guests with allergies rely on accurate information about every dish you serve, and food-safety labelling rules (such as FSSAI) expect it to be kept up to date. Hospitalia generates your live allergen matrix directly from your registered recipes.
             </p>
           </div>
         </div>
@@ -126,11 +126,11 @@ export default function AllergensPage() {
         />
       </div>
 
-      {/* 14 Official UK Allergens Directory */}
+      {/* 14 Major Allergens Directory */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-zinc-900">
-            The 14 Regulated UK Allergens Reference
+            The 14 Major Allergens Reference
           </h3>
           <div className="relative w-64">
             <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -147,10 +147,10 @@ export default function AllergensPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {filteredAllergens.map((alg, index) => {
             const affectedItems = activeVenueMenuItems.filter((item) =>
-              item.allergens.includes(alg.id as UKAllergen)
+              item.allergens.includes(alg.id as Allergen)
             );
             const traceItems = activeVenueMenuItems.filter((item) =>
-              item.mayContainAllergens?.includes(alg.id as UKAllergen)
+              item.mayContainAllergens?.includes(alg.id as Allergen)
             );
 
             return (

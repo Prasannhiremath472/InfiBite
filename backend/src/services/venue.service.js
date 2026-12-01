@@ -52,6 +52,8 @@ export async function create(actor, body) {
     location: body.location ?? '',
     locationMr: body.locationMr,
     postcode: body.postcode ?? '',
+    gstin: body.gstin ?? '',
+    fssaiNumber: body.fssaiNumber ?? '',
     phone: body.phone ?? '',
     phoneNumbers: body.phoneNumbers,
     email: body.email ?? '',

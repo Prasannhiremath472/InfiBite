@@ -16,7 +16,7 @@ import {
 import { useHospitalia } from "@/context/HospitaliaContext";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
-import { formatGBP } from "@/lib/utils";
+import { formatINR } from "@/lib/utils";
 
 export default function MenuOverviewPage() {
   const {
@@ -41,7 +41,7 @@ export default function MenuOverviewPage() {
             <Badge variant="emerald">{activeVenue.name}</Badge>
           </div>
           <p className="text-sm text-zinc-500 mt-0.5">
-            Configure dishes, beverages, UK allergen compliance, and real-time stock availability.
+            Configure dishes, beverages, allergen information, and real-time stock availability.
           </p>
         </div>
 
@@ -138,10 +138,10 @@ export default function MenuOverviewPage() {
               <Coffee className="w-5 h-5" />
             </div>
             <h3 className="text-base font-bold text-zinc-900 group-hover:text-amber-800 transition-colors">
-              Menu Items, Pricing & VAT
+              Menu Items, Pricing & GST
             </h3>
             <p className="text-xs text-zinc-500 mt-1 leading-relaxed">
-              Add recipe descriptions, GBP (£) pricing, standard 20% VAT calculations, portion sizes and dietary badges.
+              Add recipe descriptions, INR (₹) pricing, GST-inclusive prices (5% for most restaurants), portion sizes and dietary badges.
             </p>
           </div>
           <div className="mt-5 flex items-center gap-1 text-xs font-semibold text-amber-800">
@@ -159,10 +159,10 @@ export default function MenuOverviewPage() {
               <AlertCircle className="w-5 h-5" />
             </div>
             <h3 className="text-base font-bold text-zinc-900 group-hover:text-rose-700 transition-colors">
-              14 UK Regulated Allergens
+              14 Major Allergens
             </h3>
             <p className="text-xs text-zinc-500 mt-1 leading-relaxed">
-              UK Food Standards Agency & Natasha&apos;s Law compliance, cross-contamination warnings, and printable allergen matrices.
+              Allergen declarations, cross-contamination warnings, and printable allergen matrices.
             </p>
           </div>
           <div className="mt-5 flex items-center gap-1 text-xs font-semibold text-rose-700">
@@ -203,7 +203,7 @@ export default function MenuOverviewPage() {
                     {item.name}
                   </h4>
                   <p className="text-[11px] text-zinc-400 mt-0.5">
-                    {item.subCategory} • {formatGBP(item.price)} (inc. 20% VAT)
+                    {item.subCategory} • {formatINR(item.price)} (incl. {Math.round(item.vatRate * 100)}% GST)
                   </p>
                 </div>
               </div>

@@ -1,4 +1,4 @@
-export type UKAllergen =
+export type Allergen =
   | "celery"
   | "cereals_gluten"
   | "crustaceans"
@@ -15,7 +15,7 @@ export type UKAllergen =
   | "sulphites";
 
 export interface AllergenDefinition {
-  id: UKAllergen;
+  id: Allergen;
   name: string;
   code: string;
   description: string;
@@ -43,12 +43,12 @@ export interface MenuItem {
   categoryId: string;
   subCategory?: string;
   subCategoryMr?: string;
-  price: number; // in local currency (₹ or £)
+  price: number; // in INR (₹), GST-inclusive
   vatRate: number;
   image: string;
   dietaryTags: DietaryTag[];
-  allergens: UKAllergen[];
-  mayContainAllergens?: UKAllergen[];
+  allergens: Allergen[];
+  mayContainAllergens?: Allergen[];
   spiceLevel?: 0 | 1 | 2 | 3;
   portionSize?: string;
   isAvailable: boolean;
@@ -97,11 +97,13 @@ export interface Venue {
   nameMr?: string;
   tagline: string;
   taglineMr?: string;
-  venueType: "Café & Bakery" | "Gastropub & Hearth" | "Coastal Bistro & Bar" | "Boutique Hotel Dining" | "Authentic Indian Canteen";
+  venueType: string;
   city: string;
   location: string;
   locationMr?: string;
-  postcode: string;
+  postcode: string; // PIN code
+  gstin?: string;
+  fssaiNumber?: string;
   phone: string;
   phoneNumbers?: string[];
   email: string;
@@ -111,7 +113,7 @@ export interface Venue {
   rating: number;
   reviewCount: number;
   googleReviewUrl: string;
-  currency?: "₹" | "£";
+  currency?: "₹";
   timings?: {
     morning: string;
     afternoon: string;

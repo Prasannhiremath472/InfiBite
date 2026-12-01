@@ -5,35 +5,28 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatCurrency(amount: number, currency: "₹" | "£" = "₹"): string {
-  if (currency === "₹") {
-    return `₹${amount.toLocaleString("en-IN")}/-`;
-  }
-  return new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: "GBP",
-    minimumFractionDigits: 2,
-  }).format(amount);
+const LOCALE = "en-IN";
+
+/** Menu-style price: ₹40/-  (Indian digit grouping: ₹1,25,000/-). Hospitalia is INR-only. */
+export function formatCurrency(amount: number): string {
+  return `₹${amount.toLocaleString(LOCALE)}/-`;
 }
 
-export function formatGBP(amount: number): string {
-  return formatCurrency(amount, "₹");
+export function formatINR(amount: number): string {
+  return formatCurrency(amount);
 }
 
-export function formatDateUK(dateStr: string | Date): string {
+/** Exact money for bills and invoices: ₹1,234.50 */
+export function formatMoney(amount: number): string {
+  return new Intl.NumberFormat(LOCALE, { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
+}
+
+export function formatDate(dateStr: string | Date): string {
   const d = typeof dateStr === "string" ? new Date(dateStr) : dateStr;
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(d);
+  return new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", year: "numeric" }).format(d);
 }
 
-export function formatTimeUK(dateStr: string | Date): string {
+export function formatTime(dateStr: string | Date): string {
   const d = typeof dateStr === "string" ? new Date(dateStr) : dateStr;
-  return new Intl.DateTimeFormat("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(d);
+  return new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", hour12: true }).format(d);
 }

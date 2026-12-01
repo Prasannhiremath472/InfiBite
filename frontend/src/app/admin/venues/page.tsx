@@ -34,11 +34,11 @@ export default function VenuesPage() {
   const [formData, setFormData] = useState({
     name: "",
     tagline: "",
-    venueType: "Café & Bakery" as Venue["venueType"],
-    city: "London",
+    venueType: "Authentic Indian Canteen",
+    city: "Pune",
     location: "",
     postcode: "",
-    phone: "+44 20 ",
+    phone: "+91 ",
     email: "",
     heroImage:
       "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80",
@@ -65,8 +65,8 @@ export default function VenuesPage() {
       tagline: formData.tagline || "Speciality hospitality experience",
       venueType: formData.venueType,
       city: formData.city,
-      location: formData.location || "Central UK",
-      postcode: formData.postcode || "SW1A 1AA",
+      location: formData.location || "Pune, Maharashtra",
+      postcode: formData.postcode || "411001",
       phone: formData.phone,
       email: formData.email || `hello@${slug}.co.uk`,
       heroImage: formData.heroImage,
@@ -115,7 +115,7 @@ export default function VenuesPage() {
             My Venues
           </h1>
           <p className="text-sm text-zinc-500 mt-0.5">
-            Manage your multi-tenant UK hospitality portfolio, plaques and digital brand configurations.
+            Manage your multi-venue hospitality portfolio, plaques and digital brand configurations.
           </p>
         </div>
 
@@ -304,7 +304,7 @@ export default function VenuesPage() {
                       </div>
                     </div>
                   </td>
-                  <td className="p-4 text-zinc-600">{v.city}, UK</td>
+                  <td className="p-4 text-zinc-600">{v.city}, India</td>
                   <td className="p-4 text-zinc-600">{v.venueType}</td>
                   <td className="p-4">
                     <Badge variant="emerald">{v.status}</Badge>
@@ -407,10 +407,13 @@ export default function VenuesPage() {
                   }
                   className="w-full px-3 py-2 bg-zinc-50 border border-zinc-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#064E3B]/20 text-xs"
                 >
+                  <option value="Authentic Indian Canteen">Authentic Indian Canteen</option>
+                  <option value="Restaurant">Restaurant</option>
                   <option value="Café & Bakery">Café & Bakery</option>
-                  <option value="Gastropub & Hearth">Gastropub & Hearth</option>
-                  <option value="Coastal Bistro & Bar">Coastal Bistro & Bar</option>
-                  <option value="Boutique Hotel Dining">Boutique Hotel Dining</option>
+                  <option value="Dhaba & Highway Eatery">Dhaba & Highway Eatery</option>
+                  <option value="Cloud Kitchen">Cloud Kitchen</option>
+                  <option value="Sweet Shop & Snacks">Sweet Shop & Snacks</option>
+                  <option value="Hotel Dining">Hotel Dining</option>
                 </select>
               </div>
             </div>
@@ -441,7 +444,7 @@ export default function VenuesPage() {
                   </label>
                   <input
                     type="text"
-                    placeholder="London, Manchester, Brighton..."
+                    placeholder="Pune, Mumbai, Nashik..."
                     value={formData.city}
                     onChange={(e) =>
                       setFormData({ ...formData, city: e.target.value })
@@ -451,7 +454,7 @@ export default function VenuesPage() {
                 </div>
                 <div>
                   <label className="font-semibold text-zinc-700 block mb-1">
-                    UK Postcode
+                    PIN code
                   </label>
                   <input
                     type="text"

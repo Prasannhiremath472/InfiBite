@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import confetti from "canvas-confetti";
 import {
@@ -42,9 +42,9 @@ import {
 import { useHospitalia } from "@/context/HospitaliaContext";
 import * as guestApi from "@/services/guestService";
 import { ApiRequestError } from "@/services/apiClient";
-import type { OrderStatus } from "@/types/api";
-import { UK_ALLERGENS, ALLERGEN_MAP } from "@/data/allergens";
-import { MenuItem, UKAllergen } from "@/types";
+import type { OrderStatus, TableSession } from "@/types/api";
+import { ALLERGENS, ALLERGEN_MAP } from "@/data/allergens";
+import { MenuItem, Allergen } from "@/types";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
@@ -57,19 +57,6 @@ type GuestView = "home" | "menu" | "rewards" | "wifi" | "feedback" | "reviews" |
 interface CartItem {
   item: MenuItem;
   quantity: number;
-}
-
-interface ActiveOrder {
-  orderId: string;
-  tableNumber: string;
-  items: CartItem[];
-  totalAmount: number;
-  cookingNote: string;
-  status: OrderStatus;
-  placedAt: string;
-  estimatedDeliveryTime: string;
-  /** Secret needed to poll this order's status */
-  accessToken: string;
 }
 
 export default function GuestVenuePage() {
@@ -104,7 +91,12 @@ export default function GuestVenuePage() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [cookingNote, setCookingNote] = useState("");
-  const [activeOrder, setActiveOrder] = useState<ActiveOrder | null>(null);
+  // Everything ordered at this table until the bill is paid (shared by all guests at the table)
+  const [session, setSession] = useState<TableSession | null>(null);
+  const [isTableOrdersOpen, setIsTableOrdersOpen] = useState(false);
+  const [dismissedPaid, setDismissedPaid] = useState<string | null>(null);
+  const reloadSession = useRef<() => void>(() => undefined);
+  const hadOrders = useRef(false);
 
   // Staff Calling States
   const [isStaffModalOpen, setIsStaffModalOpen] = useState(false);
@@ -148,19 +140,42 @@ export default function GuestVenuePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataStatus, venueIdForTracking]);
 
-  // Keep the guest's order status live while it is in progress
+  // Keep the table's orders and bill status live (also picks up changes made by other guests / staff)
+  const venueSlugForSession = currentVenue?.slug;
   useEffect(() => {
-    if (!activeOrder || !currentVenue || ["served", "cancelled"].includes(activeOrder.status)) return;
-    const timer = setInterval(async () => {
+    const table = tableNumber.trim();
+    if (dataStatus !== "ready" || !venueSlugForSession || !table) return;
+    let cancelled = false;
+    const load = async () => {
       try {
-        const latest = await guestApi.getOrder(currentVenue.slug, activeOrder.orderId, activeOrder.accessToken);
-        setActiveOrder((prev) => (prev && prev.orderId === latest.orderId ? { ...prev, status: latest.status } : prev));
+        const next = await guestApi.getTableSession(venueSlugForSession, table);
+        if (!cancelled) setSession(next);
       } catch {
-        /* transient network errors: try again on the next tick */
+        /* keep showing the last known state on a transient error */
       }
-    }, 10000);
-    return () => clearInterval(timer);
-  }, [activeOrder, currentVenue]);
+    };
+    reloadSession.current = () => void load();
+    void load();
+    const timer = setInterval(load, 10000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [dataStatus, venueSlugForSession, tableNumber]);
+
+  // When staff confirm the payment the table clears: celebrate once and close the orders sheet.
+  useEffect(() => {
+    if (!session) return;
+    if (session.orders.length > 0) {
+      hadOrders.current = true;
+    } else if (hadOrders.current && session.justPaid) {
+      hadOrders.current = false;
+      setIsTableOrdersOpen(false);
+      try {
+        confetti({ particleCount: 70, spread: 60, origin: { y: 0.4 } });
+      } catch {}
+    }
+  }, [session]);
 
   if (dataStatus === "idle" || dataStatus === "loading") {
     return (
@@ -264,25 +279,13 @@ export default function GuestVenuePage() {
     setActionError(null);
     setIsSubmitting(true);
 
-    let newOrder: ActiveOrder;
     try {
       // The server prices the order from its own menu; only item ids and quantities are sent.
-      const placed = await guestApi.placeOrder(currentVenue.slug, {
+      await guestApi.placeOrder(currentVenue.slug, {
         tableNumber,
         cookingNote,
         items: cart.map((ci) => ({ itemId: ci.item.id, quantity: ci.quantity })),
       });
-      newOrder = {
-        orderId: placed.orderId,
-        tableNumber: placed.tableNumber,
-        items: [...cart],
-        totalAmount: placed.totalAmount,
-        cookingNote,
-        status: placed.status,
-        placedAt: new Date(placed.placedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        estimatedDeliveryTime: `सुमारे ${placed.estimatedMinutes} मिनिटांत (~${placed.estimatedMinutes} mins)`,
-        accessToken: placed.accessToken ?? "",
-      };
     } catch (err) {
       setActionError(failureMessage(err));
       setIsSubmitting(false);
@@ -290,10 +293,11 @@ export default function GuestVenuePage() {
     }
     setIsSubmitting(false);
 
-    setActiveOrder(newOrder);
     setCart([]);
     setCookingNote("");
     setIsCartOpen(false);
+    setIsTableOrdersOpen(true);
+    reloadSession.current();
 
     try {
       confetti({
@@ -591,36 +595,63 @@ export default function GuestVenuePage() {
               </button>
             </div>
 
-            {/* Active Placed Order Tracker Banner */}
-            {activeOrder && (
-              <div className="mx-5 mb-4 p-4 rounded-2xl bg-zinc-950 text-white shadow-xl border border-[#C85A2A]/40 space-y-2">
-                <div className="flex items-center justify-between">
+            {/* Payment received: thank-you note (the table has been cleared) */}
+            {session && session.orders.length === 0 && session.justPaid && dismissedPaid !== session.justPaid.billNumber && (
+              <div role="status" className="mx-5 mb-4 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-start justify-between gap-3">
+                <div>
+                  <p className="font-bold text-sm">
+                    {language === "mr" ? "पेमेंट मिळाले, धन्यवाद! 🙏" : "Payment received, thank you! 🙏"}
+                  </p>
+                  <p className="text-[11px] mt-0.5">
+                    {language === "mr" ? "बिल" : "Bill"} {session.justPaid.billNumber} • ₹{session.justPaid.total}/- •{" "}
+                    {language === "mr" ? "पुन्हा भेट द्या." : "Please visit again."}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setDismissedPaid(session.justPaid!.billNumber)}
+                  aria-label={language === "mr" ? "बंद करा" : "Dismiss"}
+                  className="shrink-0 p-1 rounded-lg hover:bg-emerald-100"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
+            {/* Everything ordered at this table until the bill is paid */}
+            {session && session.orders.length > 0 && (
+              <button
+                onClick={() => setIsTableOrdersOpen(true)}
+                className="mx-5 mb-4 w-[calc(100%-2.5rem)] text-left p-4 rounded-2xl bg-zinc-950 text-white shadow-xl border border-[#C85A2A]/40 space-y-2 active:scale-[0.99] transition-transform"
+              >
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
                     <span className="font-bold text-xs text-white">
-                      {language === "mr" ? "ऑर्डर सुरू आहे" : "Active Order"} • #{activeOrder.orderId}
+                      {session.bill
+                        ? language === "mr" ? "तुमचे बिल तयार आहे" : "Your bill is ready"
+                        : language === "mr" ? "तुमच्या टेबलच्या ऑर्डर्स" : "Your table's orders"}
                     </span>
                   </div>
                   <span className="bg-[#C85A2A] text-white font-bold text-[10px] px-2 py-0.5 rounded-full">
-                    {language === "mr" ? `टेबल ${activeOrder.tableNumber}` : `Table ${activeOrder.tableNumber}`}
+                    {language === "mr" ? `टेबल ${session.tableNumber}` : `Table ${session.tableNumber}`}
                   </span>
                 </div>
                 <p className="text-[11px] text-zinc-300">
-                  {activeOrder.status === "ready"
-                    ? language === "mr" ? "तुमची ऑर्डर तयार आहे! लवकरच टेबलवर येईल." : "Your order is ready and on its way to your table!"
-                    : activeOrder.status === "served"
-                    ? language === "mr" ? "ऑर्डर टेबलवर दिली आहे. आनंदाने जेवा!" : "Your order has been served. Enjoy your meal!"
-                    : activeOrder.status === "cancelled"
-                    ? language === "mr" ? "ही ऑर्डर रद्द केली आहे. कृपया स्टाफशी संपर्क करा." : "This order was cancelled. Please speak to the staff."
+                  {session.bill
+                    ? language === "mr"
+                      ? "कृपया काउंटरवर पेमेंट करा. स्टाफने पेमेंट कन्फर्म केल्यावर ऑर्डर्स क्लिअर होतील."
+                      : "Please pay at the counter. Your orders clear once the staff confirm payment."
                     : language === "mr"
-                    ? "किचनमध्ये ताजी ऑर्डर तयार होत आहे. सुमारे ३० मिनिटांत टेबलवर येईल."
-                    : "Fresh order being prepared in the kitchen. Arriving at your table in ~30 mins."}
+                    ? "आतापर्यंत मागवलेले सर्व पदार्थ पाहण्यासाठी टॅप करा."
+                    : "Tap to see everything ordered so far and track your food."}
                 </p>
                 <div className="flex items-center justify-between pt-1 text-[11px] text-orange-300 font-mono font-bold">
-                  <span>{activeOrder.items.length} {language === "mr" ? "पदार्थ" : "items"}</span>
-                  <span className="text-sm">₹{activeOrder.totalAmount}/-</span>
+                  <span>
+                    {session.orders.length} {language === "mr" ? "ऑर्डर" : session.orders.length === 1 ? "order" : "orders"}
+                  </span>
+                  <span className="text-sm">₹{session.bill ? session.bill.total : session.runningTotal}/-</span>
                 </div>
-              </div>
+              </button>
             )}
 
             {/* Timings & Delivery Info Grid (Direct Contact Phone strip removed) */}
@@ -840,13 +871,26 @@ export default function GuestVenuePage() {
                 </button>
               </div>
 
-              <button
-                onClick={() => setIsStaffModalOpen(true)}
-                className="flex items-center gap-1 font-bold text-[#C85A2A] hover:underline"
-              >
-                <BellRing className="w-3.5 h-3.5 text-[#C85A2A]" />
-                <span>{language === "mr" ? "वेटर बोलवा" : "Call Staff"}</span>
-              </button>
+              <div className="flex items-center gap-3">
+                {session && session.orders.length > 0 && (
+                  <button
+                    onClick={() => setIsTableOrdersOpen(true)}
+                    className="flex items-center gap-1 font-bold text-zinc-900 hover:underline"
+                  >
+                    <Receipt className="w-3.5 h-3.5 text-[#C85A2A]" />
+                    <span>
+                      {language === "mr" ? "माझ्या ऑर्डर्स" : "My orders"} · ₹{session.bill ? session.bill.total : session.runningTotal}
+                    </span>
+                  </button>
+                )}
+                <button
+                  onClick={() => setIsStaffModalOpen(true)}
+                  className="flex items-center gap-1 font-bold text-[#C85A2A] hover:underline"
+                >
+                  <BellRing className="w-3.5 h-3.5 text-[#C85A2A]" />
+                  <span>{language === "mr" ? "वेटर बोलवा" : "Call Staff"}</span>
+                </button>
+              </div>
             </div>
 
             {/* Swiggy Sticky Category Pills */}
@@ -1418,6 +1462,145 @@ export default function GuestVenuePage() {
             <span className="text-[10px]">{language === "mr" ? "वाय-फाय" : "Wi-Fi"}</span>
           </button>
         </nav>
+
+        {/* -------------------- TABLE ORDERS SHEET (ORDERED SO FAR + BILL) -------------------- */}
+        <Drawer
+          isOpen={isTableOrdersOpen}
+          onClose={() => setIsTableOrdersOpen(false)}
+          title={language === "mr" ? `टेबल ${tableNumber} — ऑर्डर्स` : `Table ${tableNumber} — your orders`}
+          description={
+            language === "mr"
+              ? "बिल भरेपर्यंत या टेबलच्या सर्व ऑर्डर्स येथे दिसतील."
+              : "Everything ordered at this table until the bill is paid."
+          }
+          position="bottom"
+        >
+          <div className="space-y-4 text-xs pb-4">
+            {!session || session.orders.length === 0 ? (
+              <div className="text-center py-8 space-y-2">
+                <p className="font-bold text-sm text-zinc-900">
+                  {language === "mr" ? "अजून कोणतीही ऑर्डर नाही" : "No orders yet"}
+                </p>
+                <p className="text-zinc-500">
+                  {language === "mr" ? "मेनूमधून पदार्थ निवडा आणि ऑर्डर द्या." : "Pick something from the menu and place your order."}
+                </p>
+              </div>
+            ) : (
+              <>
+                {session.orders.map((order) => {
+                  const label: Record<OrderStatus, { en: string; mr: string; tone: string }> = {
+                    received: { en: "Order received", mr: "ऑर्डर मिळाली", tone: "bg-amber-50 text-amber-900 border-amber-200" },
+                    preparing: { en: "Preparing", mr: "तयार होत आहे", tone: "bg-sky-50 text-sky-900 border-sky-200" },
+                    ready: { en: "Ready", mr: "तयार आहे", tone: "bg-emerald-50 text-emerald-900 border-emerald-200" },
+                    served: { en: "Served", mr: "वाढले", tone: "bg-zinc-100 text-zinc-700 border-zinc-200" },
+                    cancelled: { en: "Cancelled", mr: "रद्द", tone: "bg-rose-50 text-rose-800 border-rose-200" },
+                  };
+                  const st = label[order.status];
+                  return (
+                    <div key={order.orderId} className="rounded-xl border border-[#EAD8CA] bg-white p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono font-bold text-zinc-700">#{order.orderId}</span>
+                        <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${st.tone}`}>
+                          {language === "mr" ? st.mr : st.en}
+                        </span>
+                      </div>
+                      <ul className="space-y-1 text-zinc-800">
+                        {order.items.map((i, idx) => (
+                          <li key={`${i.name}-${idx}`} className="flex justify-between gap-3">
+                            <span>
+                              <span className="font-bold">{i.quantity} ×</span> {language === "mr" && i.nameMr ? i.nameMr : i.name}
+                            </span>
+                            <span className="font-mono text-zinc-600">₹{i.unitPrice * i.quantity}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })}
+
+                <div className="rounded-xl bg-[#FAF0E8] border border-[#EAD8CA] p-3 space-y-1.5">
+                  {session.bill ? (
+                    <>
+                      <p className="font-bold text-zinc-900">
+                        {language === "mr" ? "बिल" : "Bill"} {session.bill.billNumber}
+                      </p>
+                      <div className="flex justify-between text-zinc-600">
+                        <span>{language === "mr" ? "एकूण (GST सह)" : "Sub total (incl. GST)"}</span>
+                        <span className="font-mono">₹{session.bill.subtotal.toFixed(2)}</span>
+                      </div>
+                      {session.bill.discount > 0 && (
+                        <div className="flex justify-between text-zinc-600">
+                          <span>{language === "mr" ? "सूट" : "Discount"}</span>
+                          <span className="font-mono">- ₹{session.bill.discount.toFixed(2)}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between text-zinc-500">
+                        <span>CGST + SGST ({language === "mr" ? "समाविष्ट" : "included"})</span>
+                        <span className="font-mono">₹{(session.bill.cgst + session.bill.sgst).toFixed(2)}</span>
+                      </div>
+                      {session.bill.roundOff !== 0 && (
+                        <div className="flex justify-between text-zinc-500">
+                          <span>{language === "mr" ? "राउंड ऑफ" : "Round off"}</span>
+                          <span className="font-mono">
+                            {session.bill.roundOff > 0 ? "+" : "-"} ₹{Math.abs(session.bill.roundOff).toFixed(2)}
+                          </span>
+                        </div>
+                      )}
+                      <div className="flex justify-between font-bold text-sm text-zinc-950 pt-1.5 border-t border-[#EAD8CA]">
+                        <span>{language === "mr" ? "भरायची रक्कम" : "Amount to pay"}</span>
+                        <span className="font-mono text-base text-[#C85A2A]">₹{session.bill.total}</span>
+                      </div>
+                      <p className="text-[11px] text-zinc-600 pt-1">
+                        {language === "mr"
+                          ? "कृपया काउंटरवर पेमेंट करा. स्टाफने पेमेंट कन्फर्म केल्यावर तुमच्या ऑर्डर्स क्लिअर होतील."
+                          : "Please pay at the counter. Your orders will clear once the staff confirm your payment."}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex justify-between font-bold text-sm text-zinc-950">
+                        <span>{language === "mr" ? "आतापर्यंतची रक्कम" : "Total so far"}</span>
+                        <span className="font-mono text-base text-[#C85A2A]">₹{session.runningTotal}</span>
+                      </div>
+                      <p className="text-[11px] text-zinc-600">
+                        {language === "mr"
+                          ? "किमतीत GST समाविष्ट आहे. जेवण झाल्यावर बिल मागवा."
+                          : "Prices include GST. Ask for the bill whenever you are ready."}
+                      </p>
+                    </>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    variant="outline"
+                    className="h-11 text-xs font-bold"
+                    onClick={() => {
+                      setIsTableOrdersOpen(false);
+                      setCurrentView("menu");
+                    }}
+                  >
+                    {language === "mr" ? "आणखी मागवा" : "Order more"}
+                  </Button>
+                  <Button
+                    variant="orange"
+                    className="h-11 text-xs font-bold"
+                    disabled={Boolean(session.bill)}
+                    onClick={() => {
+                      setIsTableOrdersOpen(false);
+                      setStaffRequestReason("bill");
+                      setIsStaffModalOpen(true);
+                    }}
+                  >
+                    {session.bill
+                      ? language === "mr" ? "बिल तयार आहे" : "Bill is ready"
+                      : language === "mr" ? "बिल मागवा" : "Ask for the bill"}
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+        </Drawer>
 
         {/* -------------------- CART DRAWER (CHECKOUT) -------------------- */}
         <Drawer

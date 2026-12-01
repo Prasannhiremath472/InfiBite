@@ -148,7 +148,7 @@ export const PlaquePreview: React.FC<PlaquePreviewProps> = ({
             {venue.name}
           </h4>
           <span className={cn("text-[10px] tracking-wider uppercase opacity-85 mt-0.5", t.subTextColor)}>
-            {venue.city} • UK
+            {venue.city}
           </span>
         </div>
 
@@ -219,7 +219,7 @@ export const PlaquePreview: React.FC<PlaquePreviewProps> = ({
 
         {/* Footer brand mark */}
         <div className="mt-3 text-[9px] tracking-wider uppercase opacity-60 font-medium">
-          HOSPITALIA SMART PLAQUE • UK
+          HOSPITALIA SMART PLAQUE
         </div>
       </div>
     </div>

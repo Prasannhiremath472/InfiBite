@@ -14,7 +14,7 @@ const { hashPassword } = await import('../src/services/auth.service.js');
 const { newId } = await import('../src/utils/security.js');
 
 const TABLES = [
-  'audit_logs', 'staff_calls', 'order_items', 'orders', 'feedback', 'loyalty_transactions', 'guest_members',
+  'audit_logs', 'staff_calls', 'bill_items', 'order_items', 'orders', 'bills', 'feedback', 'loyalty_transactions', 'guest_members',
   'venue_events', 'plaques', 'menu_items', 'menu_categories', 'venue_integrations', 'venue_loyalty_programs',
   'user_venues', 'refresh_tokens', 'users', 'venues', 'organizations',
 ];
@@ -344,6 +344,38 @@ describe('guest (public) flow', () => {
   });
 });
 
+describe('order history filters', () => {
+  const list = (qs) => api('GET', `/venues/${ctx.venue.id}/orders?${qs}`, { token: ctx.staffToken });
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()); // YYYY-MM-DD
+
+  it('searches by order number, table and dish name', async () => {
+    const byNumber = await list(`search=${ctx.order.orderId}`);
+    assert.equal(byNumber.body.data.length, 1);
+    assert.equal(byNumber.body.data[0].orderId, ctx.order.orderId);
+    assert.ok((await list('search=Pohe')).body.data.length >= 1); // dish name inside order_items
+    assert.equal((await list('search=table-that-does-not-exist')).body.data.length, 0);
+    // LIKE wildcards in user input are treated literally
+    assert.equal((await list('search=%25')).body.data.length, 0);
+  });
+
+  it('filters completed orders and by venue-local date range', async () => {
+    assert.equal((await list('done=true')).body.pagination.total, 0);
+    const all = (await list('limit=50')).body.data;
+    const first = all.find((o) => o.orderId === ctx.order.orderId);
+    await api('PATCH', `/venues/${ctx.venue.id}/orders/${first.id}`, { token: ctx.staffToken, body: { status: 'ready' } });
+    await api('PATCH', `/venues/${ctx.venue.id}/orders/${first.id}`, { token: ctx.staffToken, body: { status: 'served' } });
+    const done = await list('done=true');
+    assert.equal(done.body.pagination.total, 1);
+    assert.equal(done.body.data[0].status, 'served');
+
+    assert.ok((await list(`from=${today}&to=${today}`)).body.pagination.total >= 2); // placed today
+    assert.equal((await list('from=2020-01-01&to=2020-01-02')).body.pagination.total, 0);
+    assert.equal((await list(`from=${today}`)).status, 200); // open-ended range
+    assert.equal((await list('from=2026-12-31&to=2026-01-01')).status, 422); // from after to
+    assert.equal((await list('from=yesterday')).status, 422);
+  });
+});
+
 describe('loyalty', () => {
   it('enrols a guest with a free first stamp and blocks duplicates', async () => {
     const path = `/public/venues/${ctx.venue.slug}/members`;
@@ -504,5 +536,169 @@ describe('team management', () => {
     assert.ok(actions.includes('team.invite'));
     assert.ok(actions.includes('venue.create'));
     assert.equal((await api('GET', '/audit-logs', { token: ctx.managerToken })).status, 403);
+  });
+});
+
+describe('table billing (GST)', () => {
+  const V = () => ctx.venue.id;
+  const guestOrder = (table, items) =>
+    api('POST', `/public/venues/${ctx.venue.slug}/orders`, { body: { tableNumber: table, cookingNote: '', items } }).then((r) => r.body.data);
+  const session = (table) => api('GET', `/public/venues/${ctx.venue.slug}/tables/${encodeURIComponent(table)}/session`).then((r) => r.body.data);
+  const setStatus = (order, status, token = ctx.staffToken) =>
+    api('PATCH', `/venues/${V()}/orders/${order.id}`, { token, body: { status } });
+  const adminOrder = async (orderNumber) =>
+    (await api('GET', `/venues/${V()}/orders?search=${orderNumber}`, { token: ctx.staffToken })).body.data[0];
+
+  before(async () => {
+    // Prices include GST: Pohe 40 @ 5%, Juice 59 @ 18%
+    await api('PATCH', `/venues/${V()}/menu-items/${ctx.pohe.id}`, { token: ctx.managerToken, body: { vatRate: 0.05 } });
+    const juice = await api('POST', `/venues/${V()}/menu-items`, {
+      token: ctx.managerToken, body: { categoryId: ctx.cat.id, name: 'Fresh Juice', price: 59, vatRate: 0.18 },
+    });
+    ctx.juice = juice.body.data;
+  });
+
+  it('shows the unbilled orders of a table to staff and to the guest', async () => {
+    ctx.b1a = await guestOrder('B1', [{ itemId: ctx.pohe.id, quantity: 2 }, { itemId: ctx.juice.id, quantity: 1 }]);
+    ctx.b1b = await guestOrder('B1', [{ itemId: ctx.pohe.id, quantity: 1 }]);
+    ctx.b2 = await guestOrder('B2', [{ itemId: ctx.pohe.id, quantity: 1 }]);
+
+    const tables = (await api('GET', `/venues/${V()}/tables`, { token: ctx.staffToken })).body.data;
+    const b1 = tables.find((t) => t.tableNumber === 'B1');
+    assert.equal(b1.orders.length, 2);
+    assert.equal(b1.itemCount, 4);
+    assert.equal(b1.subtotal, 179);
+    assert.equal(b1.notServed, 2);
+    assert.ok(tables.find((t) => t.tableNumber === 'B2'));
+
+    const s = await session('B1');
+    assert.equal(s.orders.length, 2);
+    assert.equal(s.runningTotal, 179);
+    assert.equal(s.bill, null);
+    assert.equal(s.orders[0].orderId, ctx.b1a.orderId);
+    assert.equal((await session('B-empty')).orders.length, 0);
+  });
+
+  it('needs confirmation to bill orders that are not served yet', async () => {
+    const res = await api('POST', `/venues/${V()}/tables/B1/bill`, { token: ctx.staffToken, body: {} });
+    assert.equal(res.status, 409);
+    assert.equal(res.body.errorCode, 'ORDERS_NOT_SERVED');
+  });
+
+  it('generates a GST bill with discount, CGST/SGST split and round-off', async () => {
+    for (const o of [ctx.b1a, ctx.b1b]) {
+      const a = await adminOrder(o.orderId);
+      for (const st of ['preparing', 'ready', 'served']) assert.equal((await setStatus(a, st)).status, 200);
+    }
+    const res = await api('POST', `/venues/${V()}/tables/B1/bill`, { token: ctx.staffToken, body: { discount: 10.4, notes: 'regular guest' } });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    const bill = res.body.data;
+    assert.match(bill.billNumber, /^TC-INV-\d{4}$/);
+    assert.equal(bill.status, 'pending');
+    assert.equal(bill.tableNumber, 'B1');
+    // subtotal 179.00, discount 10.40 -> net 168.60; GST inside: 13.86 (6.93 + 6.93); taxable 154.74; round-off +0.40 -> 169
+    assert.deepEqual(
+      { s: bill.subtotal, d: bill.discount, t: bill.taxableValue, c: bill.cgst, g: bill.sgst, r: bill.roundOff, total: bill.total },
+      { s: 179, d: 10.4, t: 154.74, c: 6.93, g: 6.93, r: 0.4, total: 169 }
+    );
+    const pohe = bill.items.find((i) => i.name === 'Pohe');
+    assert.equal(pohe.quantity, 3); // two orders merged into one line
+    assert.equal(pohe.lineTotal, 120);
+    assert.equal(bill.orders.length, 2);
+    ctx.bill = bill;
+  });
+
+  it('allows only one pending bill per table and locks billed orders', async () => {
+    const again = await api('POST', `/venues/${V()}/tables/B1/bill`, { token: ctx.staffToken, body: {} });
+    assert.equal(again.status, 409);
+    assert.equal(again.body.errorCode, 'BILL_ALREADY_PENDING');
+
+    const billed = await adminOrder(ctx.b1a.orderId);
+    assert.equal(billed.billId, ctx.bill.id);
+    const cancel = await setStatus(billed, 'cancelled');
+    assert.equal(cancel.status, 409);
+    assert.equal(cancel.body.errorCode, 'ORDER_ON_BILL');
+
+    const tooMuch = await api('POST', `/venues/${V()}/tables/B2/bill`, { token: ctx.staffToken, body: { discount: 9999, force: true } });
+    assert.equal(tooMuch.status, 422);
+    assert.equal(tooMuch.body.errorCode, 'DISCOUNT_TOO_HIGH');
+    assert.equal((await api('POST', `/venues/${V()}/tables/NOPE/bill`, { token: ctx.staffToken, body: {} })).body.errorCode, 'NO_OPEN_ORDERS');
+  });
+
+  it('shows the guest the pending bill, and new orders stay open on the table', async () => {
+    ctx.b1c = await guestOrder('B1', [{ itemId: ctx.pohe.id, quantity: 1 }]);
+    const s = await session('B1');
+    assert.equal(s.bill.status, 'pending');
+    assert.equal(s.bill.total, 169);
+    assert.equal(s.orders.length, 3); // the 2 on the bill + the new one
+    assert.equal(s.runningTotal, 219);
+  });
+
+  it('only managers can void a bill; voiding returns the orders to the table', async () => {
+    assert.equal((await api('POST', `/venues/${V()}/bills/${ctx.bill.id}/void`, { token: ctx.staffToken, body: {} })).status, 403);
+    const voided = await api('POST', `/venues/${V()}/bills/${ctx.bill.id}/void`, { token: ctx.managerToken, body: { reason: 'add one more item' } });
+    assert.equal(voided.status, 200);
+    assert.equal(voided.body.data.status, 'void');
+    assert.equal((await session('B1')).bill, null);
+    assert.equal((await adminOrder(ctx.b1a.orderId)).billId, undefined);
+    // a voided bill cannot be paid again
+    assert.equal((await api('POST', `/venues/${V()}/bills/${ctx.bill.id}/pay`, { token: ctx.staffToken, body: { paymentMethod: 'cash' } })).status, 409);
+  });
+
+  it('confirming payment closes the bill and clears the table for the guest', async () => {
+    const c = await adminOrder(ctx.b1c.orderId);
+    for (const st of ['preparing', 'ready', 'served']) await setStatus(c, st);
+    const bill = (await api('POST', `/venues/${V()}/tables/B1/bill`, { token: ctx.staffToken, body: {} })).body.data;
+    assert.equal(bill.orders.length, 3);
+    assert.equal(bill.items.find((i) => i.name === 'Pohe').quantity, 4);
+    assert.notEqual(bill.billNumber, ctx.bill.billNumber); // numbers are never reused
+
+    assert.equal((await api('POST', `/venues/${V()}/bills/${bill.id}/pay`, { token: ctx.staffToken, body: { paymentMethod: 'bitcoin' } })).status, 422);
+    const paid = await api('POST', `/venues/${V()}/bills/${bill.id}/pay`, { token: ctx.staffToken, body: { paymentMethod: 'upi', reference: 'UPI-12345' } });
+    assert.equal(paid.status, 200);
+    assert.equal(paid.body.data.status, 'paid');
+    assert.equal(paid.body.data.paymentMethod, 'upi');
+    assert.ok(paid.body.data.paidAt);
+
+    const s = await session('B1');
+    assert.equal(s.orders.length, 0); // cleared
+    assert.equal(s.runningTotal, 0);
+    assert.equal(s.bill, null);
+    assert.equal(s.justPaid.billNumber, bill.billNumber);
+    assert.equal((await session('B2')).orders.length, 1); // other tables untouched
+
+    const tables = (await api('GET', `/venues/${V()}/tables`, { token: ctx.staffToken })).body.data;
+    assert.equal(tables.find((t) => t.tableNumber === 'B1'), undefined);
+    assert.equal((await api('POST', `/venues/${V()}/bills/${bill.id}/pay`, { token: ctx.staffToken, body: { paymentMethod: 'cash' } })).status, 409);
+    ctx.paidBill = paid.body.data;
+  });
+
+  it('lists and searches bills; exports CSV for managers only', async () => {
+    const byNumber = await api('GET', `/venues/${V()}/bills?search=${ctx.paidBill.billNumber}`, { token: ctx.staffToken });
+    assert.equal(byNumber.body.data.length, 1);
+    assert.equal((await api('GET', `/venues/${V()}/bills?status=void`, { token: ctx.staffToken })).body.pagination.total, 1);
+    assert.equal((await api('GET', `/venues/${V()}/bills?status=paid&from=2020-01-01&to=2020-01-31`, { token: ctx.staffToken })).body.pagination.total, 0);
+    const detail = await api('GET', `/venues/${V()}/bills/${ctx.paidBill.id}`, { token: ctx.staffToken });
+    assert.equal(detail.body.data.items.length, 2);
+
+    assert.equal((await api('GET', `/venues/${V()}/reports/bills`, { token: ctx.staffToken })).status, 403);
+    const csv = await api('GET', `/venues/${V()}/reports/bills`, { token: ctx.managerToken, raw: true });
+    assert.equal(csv.status, 200);
+    assert.ok((await csv.text()).includes(ctx.paidBill.billNumber));
+  });
+
+  it('keeps bills inside their organization', async () => {
+    assert.equal((await api('GET', `/venues/${V()}/bills/${ctx.paidBill.id}`, { token: ctx.ownerBToken })).status, 404);
+    assert.equal((await api('GET', `/venues/${V()}/tables`, { token: ctx.ownerBToken })).status, 404);
+    assert.equal((await api('GET', `/venues/${V()}/tables`)).status, 401);
+  });
+
+  it('validates GSTIN and FSSAI on the venue profile and allows INR only', async () => {
+    const bad = await api('PATCH', `/venues/${V()}`, { token: ctx.ownerToken, body: { gstin: 'NOT-A-GSTIN' } });
+    assert.equal(bad.status, 422);
+    const ok = await api('PATCH', `/venues/${V()}`, { token: ctx.ownerToken, body: { gstin: '27ABCDE1234F1Z5', fssaiNumber: '12345678901234' } });
+    assert.equal(ok.status, 200);
+    assert.equal(ok.body.data.gstin, '27ABCDE1234F1Z5');
+    assert.equal((await api('PATCH', `/venues/${V()}`, { token: ctx.ownerToken, body: { currency: '£' } })).status, 422);
   });
 });

@@ -5,6 +5,10 @@ import { validate } from '../middleware/validate.js';
 import * as venue from '../controllers/venue.controller.js';
 import * as menu from '../controllers/menu.controller.js';
 import * as ops from '../controllers/operations.controller.js';
+import * as billCtl from '../controllers/bill.controller.js';
+import {
+  billParams, generateBillBody, listBillsQuery, payBillBody, tableBillParams, voidBillBody,
+} from '../validators/bill.validator.js';
 import {
   createVenueBody, deleteVenueQuery, updateVenueBody, venueIdParams,
 } from '../validators/venue.validator.js';
@@ -76,6 +80,14 @@ scoped.get('/orders/:orderId', can('order:read'), validate({ params: orderParams
 scoped.patch('/orders/:orderId', can('order:write'), validate({ params: orderParams, body: updateOrderStatusBody }), ops.updateOrderStatus);
 scoped.get('/staff-calls', can('staffcall:read'), validate({ query: listStaffCallsQuery }), ops.listStaffCalls);
 scoped.patch('/staff-calls/:callId', can('staffcall:write'), validate({ params: staffCallParams, body: updateStaffCallBody }), ops.updateStaffCall);
+
+// table billing (GST bills per table; paying a bill clears the table)
+scoped.get('/tables', can('bill:read'), billCtl.listTables);
+scoped.post('/tables/:table/bill', can('bill:write'), validate({ params: tableBillParams, body: generateBillBody }), billCtl.generate);
+scoped.get('/bills', can('bill:read'), validate({ query: listBillsQuery }), billCtl.list);
+scoped.get('/bills/:billId', can('bill:read'), validate({ params: billParams }), billCtl.get);
+scoped.post('/bills/:billId/pay', can('bill:write'), validate({ params: billParams, body: payBillBody }), billCtl.pay);
+scoped.post('/bills/:billId/void', can('bill:void'), validate({ params: billParams, body: voidBillBody }), billCtl.voidBill);
 
 // analytics & reports
 scoped.get('/analytics/summary', can('analytics:read'), validate({ query: analyticsQuery }), ops.analyticsSummary);

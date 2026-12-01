@@ -1,5 +1,5 @@
 import { get, post } from "./apiClient";
-import type { GuestEnrollment, GuestOrder, PublicMenu } from "@/types/api";
+import type { GuestEnrollment, GuestOrder, PublicMenu, TableSession } from "@/types/api";
 
 /** Unauthenticated endpoints for the customer table app. The venue is addressed by its public slug. */
 const base = (slug: string) => `/public/venues/${encodeURIComponent(slug)}`;
@@ -46,3 +46,7 @@ export const getOrder = (slug: string, orderNumber: string, token: string) =>
 
 export const callStaff = (slug: string, input: { tableNumber: string; reason: string; note?: string }) =>
   post<{ id: string; status: string }>(`${base(slug)}/staff-calls`, input, { auth: false }).then((r) => r.data);
+
+/** The table's running orders and bill status; empty once the bill has been paid. */
+export const getTableSession = (slug: string, tableNumber: string) =>
+  get<TableSession>(`${base(slug)}/tables/${encodeURIComponent(tableNumber)}/session`, { auth: false }).then((r) => r.data);

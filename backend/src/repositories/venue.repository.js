@@ -59,7 +59,7 @@ export async function slugExists(slug, conn) {
 function venueValues(v) {
   return [
     v.name, v.nameMr ?? null, v.tagline ?? '', v.taglineMr ?? null, v.venueType, v.city, v.location ?? '',
-    v.locationMr ?? null, v.postcode ?? '', v.phone ?? '', toJson(v.phoneNumbers), v.email ?? '', v.currency,
+    v.locationMr ?? null, v.postcode ?? '', v.gstin ?? '', v.fssaiNumber ?? '', v.phone ?? '', toJson(v.phoneNumbers), v.email ?? '', v.currency,
     v.timezone, v.heroImage ?? '', v.logo ?? '', v.status, v.rating ?? 0, v.reviewCount ?? 0,
     v.googleReviewUrl ?? '', toJson(v.timings), v.wifi.ssid, v.wifi.password, v.wifi.security,
     v.wifi.isEnabled ? 1 : 0, toJson(v.socialLinks ?? {}), toJson(v.gamesConfig),
@@ -69,10 +69,10 @@ function venueValues(v) {
 export async function insert(conn, v) {
   await conn.query(
     `INSERT INTO venues (id, organization_id, slug, name, name_mr, tagline, tagline_mr, venue_type, city, location,
-       location_mr, postcode, phone, phone_numbers, email, currency, timezone, hero_image, logo, status, rating,
+       location_mr, postcode, gstin, fssai_number, phone, phone_numbers, email, currency, timezone, hero_image, logo, status, rating,
        review_count, google_review_url, timings, wifi_ssid, wifi_password, wifi_security, wifi_enabled,
        social_links, games_config, order_prefix)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [v.id, v.organizationId, v.slug, ...venueValues(v), v.orderPrefix]
   );
   await upsertLoyalty(conn, v.id, v.loyaltyProgram);
@@ -81,7 +81,7 @@ export async function insert(conn, v) {
 export async function update(conn, v) {
   await conn.query(
     `UPDATE venues SET name=?, name_mr=?, tagline=?, tagline_mr=?, venue_type=?, city=?, location=?, location_mr=?,
-       postcode=?, phone=?, phone_numbers=?, email=?, currency=?, timezone=?, hero_image=?, logo=?, status=?,
+       postcode=?, gstin=?, fssai_number=?, phone=?, phone_numbers=?, email=?, currency=?, timezone=?, hero_image=?, logo=?, status=?,
        rating=?, review_count=?, google_review_url=?, timings=?, wifi_ssid=?, wifi_password=?, wifi_security=?,
        wifi_enabled=?, social_links=?, games_config=?
      WHERE id = ?`,
@@ -117,6 +117,13 @@ export async function remove(id) {
 /** Atomically allocate the next order sequence number for a venue (call inside a transaction). */
 export async function nextOrderSeq(conn, venueId) {
   await conn.query('UPDATE venues SET order_seq = LAST_INSERT_ID(order_seq + 1) WHERE id = ?', [venueId]);
+  const [rows] = await conn.query('SELECT LAST_INSERT_ID() AS seq');
+  return Number(rows[0].seq);
+}
+
+/** Atomically allocate the next bill number sequence for a venue (call inside a transaction). */
+export async function nextBillSeq(conn, venueId) {
+  await conn.query('UPDATE venues SET bill_seq = LAST_INSERT_ID(bill_seq + 1) WHERE id = ?', [venueId]);
   const [rows] = await conn.query('SELECT LAST_INSERT_ID() AS seq');
   return Number(rows[0].seq);
 }

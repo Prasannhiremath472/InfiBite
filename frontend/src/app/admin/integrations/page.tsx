@@ -45,16 +45,16 @@ export default function IntegrationsPage() {
     },
     {
       id: "square",
-      name: "Square for Restaurants UK",
+      name: "Petpooja POS",
       category: "EPOS & Till",
-      desc: "Two-way catalog sync of GBP menu items, modifiers, and instant card payments.",
+      desc: "Two-way sync of menu items, modifiers and GST-ready bills with your billing counter.",
       status: connected.square ? "Connected" : "Disconnected",
     },
     {
       id: "mailchimp",
       name: "Mailchimp & Klaviyo",
       category: "Guest Marketing",
-      desc: "Sync opt-in guest emails and loyalty members into UK GDPR-compliant marketing lists.",
+      desc: "Sync opt-in guest emails and loyalty members into consent-based marketing lists.",
       status: connected.mailchimp ? "Connected" : "Disconnected",
     },
   ];

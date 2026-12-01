@@ -47,6 +47,11 @@ export const orderLookupParams = z.object({
 
 export const orderLookupQuery = z.object({ token: z.string().trim().min(20).max(100) });
 
+export const tableSessionParams = z.object({
+  slug: slugParams.shape.slug,
+  table: z.string().trim().min(1).max(20),
+});
+
 export const staffCallBody = z.object({
   tableNumber: z.string().trim().min(1).max(20),
   reason: z.enum(['general', 'water', 'bill', 'cutlery', 'clean']).default('general'),

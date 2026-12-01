@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Drawer } from "@/components/ui/Drawer";
 import { WalletPassPreview } from "@/components/loyalty/WalletPassPreview";
-import { formatDateUK } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 
 export default function MembersPage() {
   const {
@@ -164,7 +164,7 @@ export default function MembersPage() {
                   </td>
 
                   <td className="p-4 text-zinc-500">
-                    {formatDateUK(member.registeredAt)}
+                    {formatDate(member.registeredAt)}
                   </td>
 
                   <td className="p-4 text-right" onClick={(e) => e.stopPropagation()}>
@@ -265,13 +265,13 @@ export default function MembersPage() {
               <div className="flex justify-between py-1">
                 <span className="text-zinc-500">Enrolled Since:</span>
                 <span className="font-semibold text-zinc-800">
-                  {formatDateUK(selectedMember.registeredAt)}
+                  {formatDate(selectedMember.registeredAt)}
                 </span>
               </div>
               <div className="flex justify-between py-1">
                 <span className="text-zinc-500">Last Venue Visit:</span>
                 <span className="font-semibold text-zinc-800">
-                  {formatDateUK(selectedMember.lastVisitAt)}
+                  {formatDate(selectedMember.lastVisitAt)}
                 </span>
               </div>
               <div className="flex justify-between py-1">

@@ -11,6 +11,7 @@ import { toPublicVenue } from '../models/venue.model.js';
 import { toGuestEnrollment } from '../models/member.model.js';
 import * as memberService from './member.service.js';
 import * as feedbackService from './feedback.service.js';
+import * as billService from './bill.service.js';
 
 const ESTIMATED_MINUTES = 30;
 const MAX_OPEN_CALLS_PER_TABLE = 3;
@@ -108,7 +109,7 @@ export async function placeOrder(slug, body) {
   }
 
   const lines = items.map((i) => ({
-    menuItemId: i.id, name: i.name, nameMr: i.nameMr, unitPrice: i.price, quantity: quantities.get(i.id),
+    menuItemId: i.id, name: i.name, nameMr: i.nameMr, unitPrice: i.price, gstRate: i.vatRate, quantity: quantities.get(i.id),
   }));
   const totalAmount = Math.round(lines.reduce((sum, l) => sum + l.unitPrice * l.quantity * 100, 0)) / 100;
 
@@ -140,6 +141,12 @@ export async function getOrder(slug, orderNumber, token) {
   const order = await orderRepo.findForGuest(venue.id, orderNumber, sha256(token));
   if (!order) throw ApiError.notFound('Order not found', 'ORDER_NOT_FOUND');
   return guestOrderView(order);
+}
+
+/** The guest's running orders and bill status for their table (cleared once the bill is paid). */
+export async function getTableSession(slug, tableNumber) {
+  const venue = await loadPublicVenue(slug);
+  return billService.tableSession(venue, tableNumber);
 }
 
 export async function callStaff(slug, body) {

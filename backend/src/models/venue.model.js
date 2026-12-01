@@ -18,6 +18,8 @@ export function mapVenue(row) {
     location: row.location,
     locationMr: opt(row.location_mr),
     postcode: row.postcode,
+    gstin: row.gstin ?? '',
+    fssaiNumber: row.fssai_number ?? '',
     phone: row.phone,
     phoneNumbers: json(row.phone_numbers, undefined),
     email: row.email,

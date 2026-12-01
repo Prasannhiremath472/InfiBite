@@ -1,5 +1,5 @@
 import type { FeedbackItem, GuestMember, MenuCategory, MenuItem, Plaque, TeamMember, Venue } from "@/types";
-import type { AnalyticsData, DailyPoint, HourlyPoint, IntegrationMap } from "@/types/api";
+import type { AdminOrder, AnalyticsData, Bill, BillStatus, PaymentMethod, TableSummary, DailyPoint, HourlyPoint, IntegrationMap, OrderStatus, Pagination, StaffCall, StaffCallStatus } from "@/types/api";
 import { del, download, get, getAllPages, patch, post, put } from "./apiClient";
 
 const v = (venueId: string) => `/venues/${venueId}`;
@@ -67,7 +67,7 @@ export const getAnalyticsSummary = (venueId: string, period: string) =>
   data(get<AnalyticsData>(`${v(venueId)}/analytics/summary`, { query: { period } }));
 export const getHourly = (venueId: string) => data(get<HourlyPoint[]>(`${v(venueId)}/analytics/hourly`));
 export const getDaily = (venueId: string) => data(get<DailyPoint[]>(`${v(venueId)}/analytics/daily`));
-export const downloadReport = (venueId: string, report: "members" | "feedback" | "analytics") =>
+export const downloadReport = (venueId: string, report: "members" | "feedback" | "analytics" | "bills") =>
   download(`${v(venueId)}/reports/${report}`, `${report}.csv`);
 
 // ---- integrations ----
@@ -82,3 +82,51 @@ export const inviteTeamMember = (m: { name: string; email: string; role: TeamMem
 export const updateTeamMember = (id: string, changes: Partial<Pick<TeamMember, "name" | "role" | "assignedVenues" | "avatar">> & { status?: "Active" | "Disabled" }) =>
   data(patch<TeamMember>(`/team/${id}`, changes));
 export const deleteTeamMember = (id: string) => del(`/team/${id}`);
+
+// ---- orders & staff calls ----
+export const listOrders = (venueId: string, opts: { active?: boolean; limit?: number } = {}) =>
+  get<AdminOrder[]>(`${v(venueId)}/orders`, { query: { active: opts.active, limit: opts.limit ?? 100 } }).then((r) => r.data);
+/** Order history: server-side search, venue-local date range and paging. */
+export interface OrderSearch {
+  search?: string;
+  from?: string; // YYYY-MM-DD
+  to?: string;
+  status?: OrderStatus;
+  page?: number;
+  limit?: number;
+}
+export const searchOrders = (venueId: string, q: OrderSearch) =>
+  get<AdminOrder[]>(`${v(venueId)}/orders`, { query: { ...q, limit: q.limit ?? 20 } }).then((r) => ({
+    items: r.data,
+    pagination: r.pagination as Pagination,
+  }));
+export const updateOrderStatus = (venueId: string, orderId: string, status: OrderStatus) =>
+  data(patch<AdminOrder>(`${v(venueId)}/orders/${orderId}`, { status }));
+export const listStaffCalls = (venueId: string) =>
+  get<StaffCall[]>(`${v(venueId)}/staff-calls`, { query: { open: true, limit: 100 } }).then((r) => r.data);
+export const updateStaffCall = (venueId: string, callId: string, status: Exclude<StaffCallStatus, "open">) =>
+  data(patch<StaffCall>(`${v(venueId)}/staff-calls/${callId}`, { status }));
+
+// ---- table billing ----
+export const listTables = (venueId: string) => data(get<TableSummary[]>(`${v(venueId)}/tables`));
+export const generateBill = (venueId: string, tableNumber: string, input: { discount: number; notes: string; force: boolean }) =>
+  data(post<Bill>(`${v(venueId)}/tables/${encodeURIComponent(tableNumber)}/bill`, input));
+export const getBill = (venueId: string, billId: string) => data(get<Bill>(`${v(venueId)}/bills/${billId}`));
+export const payBill = (venueId: string, billId: string, input: { paymentMethod: PaymentMethod; reference?: string }) =>
+  data(post<Bill>(`${v(venueId)}/bills/${billId}/pay`, input));
+export const voidBill = (venueId: string, billId: string, reason?: string) =>
+  data(post<Bill>(`${v(venueId)}/bills/${billId}/void`, { reason }));
+
+export interface BillSearch {
+  search?: string;
+  from?: string;
+  to?: string;
+  status?: BillStatus;
+  page?: number;
+  limit?: number;
+}
+export const searchBills = (venueId: string, q: BillSearch) =>
+  get<Bill[]>(`${v(venueId)}/bills`, { query: { ...q, limit: q.limit ?? 20 } }).then((r) => ({
+    items: r.data,
+    pagination: r.pagination as Pagination,
+  }));

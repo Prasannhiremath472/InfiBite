@@ -83,8 +83,13 @@ export const listOrdersQuery = z.object({
   ...pagination,
   status: z.enum(['received', 'preparing', 'ready', 'served', 'cancelled']).optional(),
   active: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+  done: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
   tableNumber: z.string().trim().max(20).optional(),
-});
+  // History filters: free text (order no., table, dish name) and venue-local dates
+  search: z.string().trim().max(60).optional(),
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD').optional(),
+  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD').optional(),
+}).refine((q) => !q.from || !q.to || q.from <= q.to, { message: '"from" must not be after "to"', path: ['from'] });
 
 export const updateOrderStatusBody = z.object({
   status: z.enum(['received', 'preparing', 'ready', 'served', 'cancelled']),
@@ -110,7 +115,7 @@ export const analyticsQuery = z.object({
 
 export const reportParams = z.object({
   venueId: idSchema,
-  report: z.enum(['members', 'feedback', 'analytics']),
+  report: z.enum(['members', 'feedback', 'analytics', 'bills']),
 });
 
 export const integrationParams = z.object({

@@ -102,7 +102,18 @@ Local MySQL 8 over loopback without TLS may need `DB_ALLOW_PUBLIC_KEY_RETRIEVAL=
 
 ## Production (Hostinger Node.js)
 
-Set the variables from `.env.example` in the Hostinger panel (never in the repo), `NODE_ENV=production`,
-`TRUST_PROXY=1`, `CORS_ORIGINS=https://your-frontend-domain`, `COOKIE_SAME_SITE=lax` if the API and
-frontend share a registrable domain (e.g. `app.example.com` + `api.example.com`; set `COOKIE_DOMAIN=.example.com`),
-then run `npm run migrate` once. Start command: `npm start`.
+Deployed at https://apimealora.infinitytechnohub.com (Node 22, Express entry `src/server.js`) with the frontend at
+https://mealora.infinitytechnohub.com. Hostinger allows only **one subdomain level** for a website, hence
+`apimealora.` rather than `api.mealora.`.
+
+Set these in the Hostinger Node.js environment (never in the repo): `NODE_ENV=production`, `TRUST_PROXY=1`,
+`DB_HOST=127.0.0.1`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_POOL_SIZE=5`, `JWT_SECRET`,
+`COOKIE_SAME_SITE=lax` (frontend and API share the registrable domain, so the refresh cookie is first-party),
+`CORS_ORIGINS=https://mealora.infinitytechnohub.com`, `PUBLIC_APP_URL`, `ADMIN_APP_URL`.
+
+Database: create it in hPanel (it appears in phpMyAdmin), allow your own IP temporarily under Remote MySQL, run
+`npm run migrate` and `npm run seed -- --demo-events` locally with `DB_HOST=<srvNNNN.hstgr.io>` (use
+`NODE_OPTIONS=--dns-result-order=ipv4first` if the connection comes from IPv6), then **remove the remote rule**.
+`SEED_OWNER_EMAIL` / `SEED_OWNER_PASSWORD` choose the demo owner login.
+
+Note: Hostinger's edge (hcdn) may answer 403 to automated clients or after bursts of requests from one IP.

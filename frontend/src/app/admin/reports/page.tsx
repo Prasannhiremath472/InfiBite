@@ -31,8 +31,8 @@ export default function ReportsPage() {
     },
     {
       id: "rep-allergens",
-      title: "UK 14-Allergen Official FSA Compliance Sheet",
-      description: "Official Food Standards Agency & Natasha's Law compliance audit sheet with cross-contamination notes.",
+      title: "14-Allergen Matrix Sheet",
+      description: "Allergen matrix for every dish with cross-contamination notes, ready to print for your kitchen.",
       format: "PDF Document",
       size: "420 KB",
       icon: ShieldCheck,
@@ -77,7 +77,7 @@ export default function ReportsPage() {
     }
     setTimeout(() => {
       setDownloadingId(null);
-      const content = `Hospitalia SaaS Platform - UK Hospitality Report\nReport: ${title}\nVenue: ${activeVenue.name}\nGenerated: ${new Date().toISOString()}\n\nStatus: Verified Complete`;
+      const content = `Hospitalia Report\nReport: ${title}\nVenue: ${activeVenue.name}\nGenerated: ${new Date().toISOString()}\n\nStatus: Verified Complete`;
       const blob = new Blob([content], { type: "text/plain" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");

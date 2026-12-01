@@ -17,12 +17,12 @@ import {
   Eye,
 } from "lucide-react";
 import { useHospitalia } from "@/context/HospitaliaContext";
-import { MenuItem, UKAllergen, DietaryTag } from "@/types";
-import { UK_ALLERGENS, ALLERGEN_MAP } from "@/data/allergens";
+import { MenuItem, Allergen, DietaryTag } from "@/types";
+import { ALLERGENS, ALLERGEN_MAP } from "@/data/allergens";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
-import { formatCurrency, formatGBP } from "@/lib/utils";
+import { formatCurrency, formatINR } from "@/lib/utils";
 
 const DIETARY_OPTIONS: { id: DietaryTag; label: string; badgeVariant: "emerald" | "amber" | "purple" | "default" | "success" }[] = [
   { id: "vegetarian", label: "Vegetarian", badgeVariant: "emerald" },
@@ -65,8 +65,8 @@ export default function MenuItemsPage() {
     portionSize: string;
     spiceLevel: number;
     dietaryTags: DietaryTag[];
-    allergens: UKAllergen[];
-    mayContainAllergens: UKAllergen[];
+    allergens: Allergen[];
+    mayContainAllergens: Allergen[];
     isAvailable: boolean;
   }>({
     name: "",
@@ -192,7 +192,7 @@ export default function MenuItemsPage() {
     }));
   };
 
-  const toggleAllergen = (allergenId: UKAllergen) => {
+  const toggleAllergen = (allergenId: Allergen) => {
     setFormData((prev) => {
       const contains = prev.allergens.includes(allergenId);
       return {
@@ -206,7 +206,7 @@ export default function MenuItemsPage() {
     });
   };
 
-  const toggleMayContain = (allergenId: UKAllergen) => {
+  const toggleMayContain = (allergenId: Allergen) => {
     setFormData((prev) => {
       const mayContain = prev.mayContainAllergens.includes(allergenId);
       return {
@@ -232,7 +232,7 @@ export default function MenuItemsPage() {
             <Badge variant="coffee">{activeVenue.name}</Badge>
           </div>
           <p className="text-sm text-zinc-500 mt-0.5">
-            Manage dishes, prices ({activeVenue.currency || "₹"}), dietary markers, and UK Food Standards Agency allergen tags.
+            Manage dishes, prices ({activeVenue.currency || "₹"}), dietary markers, and allergen tags.
           </p>
         </div>
 
@@ -307,9 +307,9 @@ export default function MenuItemsPage() {
               <tr>
                 <th className="p-4">Item & Description</th>
                 <th className="p-4">Category</th>
-                <th className="p-4">Price (GBP)</th>
+                <th className="p-4">Price (₹)</th>
                 <th className="p-4">Dietary</th>
-                <th className="p-4">UK Allergens</th>
+                <th className="p-4">Allergens</th>
                 <th className="p-4">Status</th>
                 <th className="p-4 text-right">Actions</th>
               </tr>
@@ -354,13 +354,13 @@ export default function MenuItemsPage() {
                       </span>
                     </td>
 
-                    {/* Price & VAT */}
+                    {/* Price & GST */}
                     <td className="p-4 whitespace-nowrap">
                       <span className="font-bold text-zinc-900 text-sm block">
-                        {formatCurrency(item.price, activeVenue.currency || "₹")}
+                        {formatCurrency(item.price)}
                       </span>
                       <span className="text-[10px] text-zinc-400">
-                        tax & service ({formatCurrency(item.price * item.vatRate, activeVenue.currency || "₹")})
+                        incl. {Math.round(item.vatRate * 100)}% GST
                       </span>
                     </td>
 
@@ -469,7 +469,7 @@ export default function MenuItemsPage() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title={editingItem ? "Edit Menu Recipe" : "Add New Menu Recipe"}
-        description="Configure recipe ingredients, pricing, VAT rates, and UK Food Standards Agency allergens."
+        description="Configure recipe ingredients, pricing, GST rates, and allergens."
         maxWidth="2xl"
       >
         <div className="space-y-4 text-xs max-h-[75vh] overflow-y-auto pr-1">
@@ -520,7 +520,7 @@ export default function MenuItemsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="font-semibold text-zinc-700 block mb-1">
-                Price in GBP (£) *
+                Price in INR (₹, incl. GST) *
               </label>
               <input
                 type="number"
@@ -536,7 +536,7 @@ export default function MenuItemsPage() {
 
             <div>
               <label className="font-semibold text-zinc-700 block mb-1">
-                UK VAT Rate
+                GST Rate
               </label>
               <select
                 value={formData.vatRate}
@@ -545,9 +545,10 @@ export default function MenuItemsPage() {
                 }
                 className="w-full px-3 py-2 bg-zinc-50 border border-zinc-200 rounded-xl"
               >
-                <option value="0.20">20% Standard UK Hospitality VAT</option>
-                <option value="0.05">5% Concession Rate</option>
-                <option value="0.00">0% Zero-Rated Cold Food</option>
+                <option value="0.05">5% GST — restaurants &amp; canteens</option>
+                <option value="0.12">12% GST</option>
+                <option value="0.18">18% GST</option>
+                <option value="0.00">0% — exempt</option>
               </select>
             </div>
 
@@ -622,25 +623,25 @@ export default function MenuItemsPage() {
             </div>
           </div>
 
-          {/* UK 14 Allergens Matrix Checklist */}
+          {/* 14 Allergens Matrix Checklist */}
           <div className="p-3 bg-zinc-50 rounded-2xl border border-zinc-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
               <div>
                 <span className="font-bold text-zinc-900 block">
-                  UK Food Standards Agency — 14 Regulated Allergens
+                  14 Major Allergens
                 </span>
                 <span className="text-[10px] text-zinc-500">
                   Select allergens present as recipe ingredients or potential cross-contamination.
                 </span>
               </div>
-              <Badge variant="emerald">Natasha&apos;s Law Compliant</Badge>
+              <Badge variant="emerald">Allergen Declarations</Badge>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {UK_ALLERGENS.map((alg) => {
-                const contains = formData.allergens.includes(alg.id as UKAllergen);
+              {ALLERGENS.map((alg) => {
+                const contains = formData.allergens.includes(alg.id as Allergen);
                 const mayContain = formData.mayContainAllergens.includes(
-                  alg.id as UKAllergen
+                  alg.id as Allergen
                 );
 
                 return (
@@ -666,7 +667,7 @@ export default function MenuItemsPage() {
                     <div className="flex items-center gap-2 mt-2 pt-1 border-t border-black/5 text-[10px]">
                       <button
                         type="button"
-                        onClick={() => toggleAllergen(alg.id as UKAllergen)}
+                        onClick={() => toggleAllergen(alg.id as Allergen)}
                         className={`px-1.5 py-0.5 rounded font-semibold ${
                           contains ? "bg-rose-600 text-white" : "text-zinc-500 hover:text-zinc-900"
                         }`}
@@ -675,7 +676,7 @@ export default function MenuItemsPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => toggleMayContain(alg.id as UKAllergen)}
+                        onClick={() => toggleMayContain(alg.id as Allergen)}
                         className={`px-1.5 py-0.5 rounded font-semibold ${
                           mayContain ? "bg-amber-600 text-white" : "text-zinc-500 hover:text-zinc-900"
                         }`}

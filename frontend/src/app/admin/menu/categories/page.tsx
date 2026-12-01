@@ -316,7 +316,7 @@ export default function MenuCategoriesPage() {
             </label>
             <textarea
               rows={3}
-              placeholder="e.g. Single-origin beans roasted weekly in East London, pulled on our Synesso MVP."
+              placeholder="e.g. Freshly prepared every morning with homemade masala and local ingredients."
               value={formData.description}
               onChange={(e) =>
                 setFormData({ ...formData, description: e.target.value })

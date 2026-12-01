@@ -4,8 +4,8 @@ import React, { useState } from "react";
 import { Download, Printer, Search, Check, AlertTriangle, ShieldCheck } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
-import { UK_ALLERGENS } from "@/data/allergens";
-import { MenuItem, UKAllergen } from "@/types";
+import { ALLERGENS } from "@/data/allergens";
+import { MenuItem, Allergen } from "@/types";
 
 interface AllergenMatrixModalProps {
   isOpen: boolean;
@@ -38,7 +38,7 @@ export const AllergenMatrixModal: React.FC<AllergenMatrixModalProps> = ({
       // Simulate file download
       const blob = new Blob(
         [
-          `UK FOOD STANDARDS AGENCY ALLERGEN MATRIX\nVenue: ${venueName}\nDate: ${new Date().toLocaleDateString("en-GB")}\n\nAll 14 Regulated Allergens verified compliance.`,
+          `ALLERGEN MATRIX\nVenue: ${venueName}\nDate: ${new Date().toLocaleDateString("en-IN")}\n\nAll 14 major allergens are listed for every dish.`,
         ],
         { type: "text/plain" }
       );
@@ -56,7 +56,7 @@ export const AllergenMatrixModal: React.FC<AllergenMatrixModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="UK Regulated 14-Allergen Compliance Matrix"
+      title="14-Allergen Matrix"
       description={`Official Food Information Regulations compliance sheet for ${venueName}`}
       maxWidth="4xl"
     >
@@ -65,7 +65,7 @@ export const AllergenMatrixModal: React.FC<AllergenMatrixModalProps> = ({
         <div className="bg-emerald-50 border border-emerald-200/90 rounded-xl p-3 flex items-start gap-3">
           <ShieldCheck className="w-5 h-5 text-[#064E3B] shrink-0 mt-0.5" />
           <div className="text-xs text-emerald-900 leading-relaxed">
-            <span className="font-semibold">UK Food Standards Agency &amp; Natasha&apos;s Law Compliant.</span>{" "}
+            <span className="font-semibold">Allergen declarations for every dish.</span>{" "}
             This matrix tracks all 14 legal declarable food allergens. Check marks (✓) indicate presence as an ingredient. Warning icons (⚠) denote potential factory or prep area cross-contamination.
           </div>
         </div>
@@ -114,7 +114,7 @@ export const AllergenMatrixModal: React.FC<AllergenMatrixModalProps> = ({
                 <th className="p-3 border-b border-zinc-200 bg-zinc-100 min-w-[200px] sticky left-0 z-20">
                   Dish / Recipe Name
                 </th>
-                {UK_ALLERGENS.map((a) => (
+                {ALLERGENS.map((a) => (
                   <th
                     key={a.id}
                     className="p-2 border-b border-l border-zinc-200 text-center whitespace-nowrap min-w-[48px]"
@@ -135,9 +135,9 @@ export const AllergenMatrixModal: React.FC<AllergenMatrixModalProps> = ({
                     <div>{item.name}</div>
                     <span className="text-[10px] text-zinc-400">{item.subCategory || "General"}</span>
                   </td>
-                  {UK_ALLERGENS.map((a) => {
-                    const hasAllergen = item.allergens.includes(a.id as UKAllergen);
-                    const mayContain = item.mayContainAllergens?.includes(a.id as UKAllergen);
+                  {ALLERGENS.map((a) => {
+                    const hasAllergen = item.allergens.includes(a.id as Allergen);
+                    const mayContain = item.mayContainAllergens?.includes(a.id as Allergen);
 
                     return (
                       <td

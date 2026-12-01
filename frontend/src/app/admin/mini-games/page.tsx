@@ -167,7 +167,7 @@ export default function MiniGamesPage() {
               <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-emerald-900 space-y-1">
                 <span className="font-bold block">Hospitality Benefit:</span>
                 <p className="text-[11px] text-emerald-800 leading-relaxed">
-                  UK cafes and gastropubs report a 23% reduction in perceived wait times for food orders when guests engage in light mindful puzzles like Sudoku while awaiting their coffee or meal.
+                  A light puzzle like Sudoku keeps guests happily occupied while their food is being prepared.
                 </p>
               </div>
             </div>

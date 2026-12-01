@@ -21,12 +21,12 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const data = JSON.parse(fs.readFileSync(path.join(here, '../src/database/seed-data.json'), 'utf8'));
 const args = new Set(process.argv.slice(2));
 
-// venue-2 in the mock data is a leftover duplicate of Sunanda Canteen ("the-willow-cafe"); not seeded.
-const SKIP_VENUES = new Set(['venue-2']);
-const TIMEZONES = { '₹': 'Asia/Kolkata', '£': 'Europe/London' };
-const ORDER_PREFIX = { 'venue-1': 'SC', 'venue-3': 'OE' };
+// India-only platform: every venue is in INR / Asia/Kolkata.
+const SKIP_VENUES = new Set();
+const TIMEZONES = { '₹': 'Asia/Kolkata' };
+const ORDER_PREFIX = { 'venue-1': 'SC' };
 const TABLES = [
-  'audit_logs', 'staff_calls', 'order_items', 'orders', 'feedback', 'loyalty_transactions', 'guest_members',
+  'audit_logs', 'staff_calls', 'bill_items', 'order_items', 'orders', 'bills', 'feedback', 'loyalty_transactions', 'guest_members',
   'venue_events', 'plaques', 'menu_items', 'menu_categories', 'venue_integrations', 'venue_loyalty_programs',
   'user_venues', 'refresh_tokens', 'users', 'venues', 'organizations',
 ];

@@ -1,5 +1,6 @@
 import * as memberRepo from '../repositories/member.repository.js';
 import * as feedbackRepo from '../repositories/feedback.repository.js';
+import * as billRepo from '../repositories/bill.repository.js';
 import * as analytics from './analytics.service.js';
 
 /** Neutralise spreadsheet formula injection ( = + - @ tab CR ) and quote when needed. */
@@ -23,6 +24,17 @@ export async function build(venue, report) {
       csv: toCsv(
         ['Name', 'Email', 'Phone', 'Status', 'Stamps', 'Target', 'Rewards redeemed', 'Registered', 'Last visit'],
         members.map((m) => [m.name, m.email, m.phone, m.status, m.currentStamps, m.targetStamps, m.rewardsRedeemed, m.registeredAt, m.lastVisitAt])
+      ),
+    };
+  }
+
+  if (report === 'bills') {
+    const bills = await billRepo.listAllForExport(venue.id, {});
+    return {
+      filename,
+      csv: toCsv(
+        ['Bill no.', 'Date', 'Table', 'Status', 'Payment', 'Subtotal', 'Discount', 'Taxable value', 'CGST', 'SGST', 'Round off', 'Total'],
+        bills.map((b) => [b.billNumber, b.createdAt, b.tableNumber, b.status, b.paymentMethod, b.subtotal, b.discount, b.taxableValue, b.cgst, b.sgst, b.roundOff, b.total])
       ),
     };
   }

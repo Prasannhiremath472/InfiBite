@@ -192,7 +192,7 @@ export default function LoyaltyPage() {
                     className="w-full px-3 py-2 bg-zinc-50 border border-zinc-200 rounded-xl font-bold"
                   />
                   <span className="text-[10px] text-zinc-400 mt-1 block">
-                    UK industry benchmark is 8 or 9 visits for hospitality venues.
+                    A typical benchmark is 8 or 9 visits for canteens and restaurants.
                   </span>
                 </div>
               </div>

@@ -22,5 +22,8 @@ export const placeOrder = asyncHandler(async (req, res) =>
 export const getOrder = asyncHandler(async (req, res) =>
   ok(res, await pub.getOrder(req.params.slug, req.params.orderNumber, req.query.token)));
 
+export const tableSession = asyncHandler(async (req, res) =>
+  ok(res, await pub.getTableSession(req.params.slug, req.params.table)));
+
 export const callStaff = asyncHandler(async (req, res) =>
   created(res, await pub.callStaff(req.params.slug, req.body), 'Staff alerted'));

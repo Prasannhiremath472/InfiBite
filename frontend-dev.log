@@ -1,0 +1,97 @@
+
+> hospitalia-frontend@0.1.0 dev
+> next dev
+
+  ▲ Next.js 14.2.18
+  - Local:        http://localhost:3000
+  - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Ready in 2.9s
+ ○ Compiling /login ...
+ ✓ Compiled /login in 5.7s (503 modules)
+ GET /login 200 in 5966ms
+ ✓ Compiled in 568ms (251 modules)
+<w> [webpack.cache.PackFileCacheStrategy/webpack.FileSystemInfo] Resolving '../../../typescript/lib/typescript' in d:\project\InfiBite\frontend\node_modules\next\dist\build for build dependencies doesn't lead to expected result 'D:\project\InfiBite\frontend\node_modules\typescript\lib\typescript.js', but to 'd:\project\InfiBite\frontend\node_modules\typescript\lib\typescript.js' instead. Resolving dependencies are ignored for this path.
+<w>  at resolve commonjs file ../../../typescript/lib/typescript (expected D:\project\InfiBite\frontend\node_modules\typescript\lib\typescript.js)
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\build\load-jsconfig.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\build\load-jsconfig.js
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack-config.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack-config.js
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\build\handle-externals.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\build\handle-externals.js
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack\loaders\next-swc-loader.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack\loaders\next-swc-loader.js
+<w>  at resolve commonjs d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack\loaders\next-swc-loader.js
+ GET /login 200 in 265ms
+<w> [webpack.cache.PackFileCacheStrategy/webpack.FileSystemInfo] Resolving '../../../typescript/lib/typescript' in d:\project\InfiBite\frontend\node_modules\next\dist\build for build dependencies doesn't lead to expected result 'D:\project\InfiBite\frontend\node_modules\typescript\lib\typescript.js', but to 'd:\project\InfiBite\frontend\node_modules\typescript\lib\typescript.js' instead. Resolving dependencies are ignored for this path.
+<w>  at resolve commonjs file ../../../typescript/lib/typescript (expected D:\project\InfiBite\frontend\node_modules\typescript\lib\typescript.js)
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\build\load-jsconfig.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\build\load-jsconfig.js
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack-config.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack-config.js
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack\loaders\next-swc-loader.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack\loaders\next-swc-loader.js
+<w>  at resolve commonjs d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack\loaders\next-swc-loader.js
+ ○ Compiling /admin ...
+ ✓ Compiled /admin in 7.6s (1723 modules)
+ ○ Compiling /admin/orders ...
+ ✓ Compiled /admin/orders in 952ms (1747 modules)
+ GET /admin/orders 200 in 1149ms
+<w> [webpack.cache.PackFileCacheStrategy/webpack.FileSystemInfo] Resolving '../../../typescript/lib/typescript' in d:\project\InfiBite\frontend\node_modules\next\dist\build for build dependencies doesn't lead to expected result 'D:\project\InfiBite\frontend\node_modules\typescript\lib\typescript.js', but to 'd:\project\InfiBite\frontend\node_modules\typescript\lib\typescript.js' instead. Resolving dependencies are ignored for this path.
+<w>  at resolve commonjs file ../../../typescript/lib/typescript (expected D:\project\InfiBite\frontend\node_modules\typescript\lib\typescript.js)
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\build\load-jsconfig.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\build\load-jsconfig.js
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack-config.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack-config.js
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack\loaders\next-swc-loader.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack\loaders\next-swc-loader.js
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\compiled\loader-runner\LoaderRunner.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\compiled\loader-runner\LoaderRunner.js
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\compiled\webpack\bundle5.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\compiled\webpack\bundle5.js
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\compiled\webpack\webpack.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\compiled\webpack\webpack.js
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack\plugins\define-env-plugin.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack\plugins\define-env-plugin.js
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\build\swc\index.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\build\swc\index.js
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack\loaders\next-barrel-loader.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack\loaders\next-barrel-loader.js
+<w>  at resolve commonjs d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack\loaders\next-barrel-loader.js
+<w> [webpack.cache.PackFileCacheStrategy/webpack.FileSystemInfo] Resolving '../../../typescript/lib/typescript' in d:\project\InfiBite\frontend\node_modules\next\dist\build for build dependencies doesn't lead to expected result 'D:\project\InfiBite\frontend\node_modules\typescript\lib\typescript.js', but to 'd:\project\InfiBite\frontend\node_modules\typescript\lib\typescript.js' instead. Resolving dependencies are ignored for this path.
+<w>  at resolve commonjs file ../../../typescript/lib/typescript (expected D:\project\InfiBite\frontend\node_modules\typescript\lib\typescript.js)
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\build\load-jsconfig.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\build\load-jsconfig.js
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack-config.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack-config.js
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack\loaders\next-swc-loader.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack\loaders\next-swc-loader.js
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\compiled\loader-runner\LoaderRunner.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\compiled\loader-runner\LoaderRunner.js
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\compiled\webpack\bundle5.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\compiled\webpack\bundle5.js
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\compiled\webpack\webpack.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\compiled\webpack\webpack.js
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack\plugins\define-env-plugin.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack\plugins\define-env-plugin.js
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\build\swc\index.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\build\swc\index.js
+<w>  at file dependencies d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack\loaders\next-barrel-loader.js
+<w>  at file d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack\loaders\next-barrel-loader.js
+<w>  at resolve commonjs d:\project\InfiBite\frontend\node_modules\next\dist\build\webpack\loaders\next-barrel-loader.js
+ ⚠ ./src/app/admin/page.tsx
+Attempted import error: 'formatGBP' is not exported from '@/lib/utils' (imported as 'formatGBP').
+
+Import trace for requested module:
+./src/app/admin/page.tsx
+ ✓ Compiled in 614ms (886 modules)
+ ✓ Compiled in 2s (1216 modules)
+ ✓ Compiled in 1055ms (1216 modules)
+ ✓ Compiled in 507ms (886 modules)
+ ✓ Compiled in 1740ms (1202 modules)
+ ✓ Compiled in 534ms (886 modules)
+ ✓ Compiled in 1398ms (1216 modules)
+ ✓ Compiled in 2.3s (1218 modules)
+ ✓ Compiled in 539ms (887 modules)
+ ✓ Compiled in 1004ms (887 modules)

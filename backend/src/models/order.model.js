@@ -7,6 +7,7 @@ export function mapOrder(row, items = []) {
     orderId: row.order_number,
     tableNumber: row.table_number,
     status: row.status,
+    billId: row.bill_id ?? undefined,
     cookingNote: row.cooking_note,
     totalAmount: Number(row.total_amount),
     estimatedMinutes: row.estimated_minutes,
@@ -17,6 +18,7 @@ export function mapOrder(row, items = []) {
       name: i.name,
       nameMr: i.name_mr ?? undefined,
       unitPrice: Number(i.unit_price),
+      gstRate: Number(i.gst_rate ?? 0),
       quantity: i.quantity,
     })),
   };

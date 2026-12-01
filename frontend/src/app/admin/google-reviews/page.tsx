@@ -44,7 +44,7 @@ export default function GoogleReviewsPage() {
             <Badge variant="emerald">{activeVenue.name}</Badge>
           </div>
           <p className="text-sm text-zinc-500 mt-0.5">
-            Drive verified 5-star customer ratings by routing happy UK diners directly to your Google Business Profile.
+            Drive verified 5-star customer ratings by routing happy diners directly to your Google Business Profile.
           </p>
         </div>
 
@@ -95,7 +95,7 @@ export default function GoogleReviewsPage() {
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-card">
-          <span className="text-xs font-medium text-zinc-500">GBP Integration</span>
+          <span className="text-xs font-medium text-zinc-500">Google Business Profile</span>
           <div className="text-2xl font-bold text-emerald-700 mt-1">Connected</div>
           <span className="text-[11px] text-zinc-400 mt-0.5 block">
             Direct deep-link active
@@ -169,7 +169,7 @@ export default function GoogleReviewsPage() {
                     Leave a Google Review
                   </h4>
                   <p className="text-xs text-zinc-500 mt-0.5">
-                    Rate your visit to {activeVenue.name} & help support local UK hospitality
+                    Rate your visit to {activeVenue.name} & help support local businesses
                   </p>
                 </div>
               </div>

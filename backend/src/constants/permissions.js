@@ -18,6 +18,8 @@ const STAFF = [
   'order:write',
   'staffcall:read',
   'staffcall:write',
+  'bill:read',
+  'bill:write', // generate a bill and confirm payment (cashier / counter staff)
 ];
 
 const MANAGER = [
@@ -30,6 +32,7 @@ const MANAGER = [
   'report:export',
   'venue:update',
   'integration:read',
+  'bill:void',
 ];
 
 const ADMIN = [...MANAGER, 'integration:write', 'team:read', 'team:write', 'audit:read'];

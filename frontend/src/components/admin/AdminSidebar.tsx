@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -30,6 +30,8 @@ import {
   LogOut,
   Sparkles,
   ExternalLink,
+  Receipt,
+  IndianRupee,
 } from "lucide-react";
 import { useHospitalia } from "@/context/HospitaliaContext";
 import { cn } from "@/lib/utils";
@@ -52,6 +54,17 @@ const NAV_SECTIONS: NavSection[] = [
         label: "Dashboard",
         href: "/admin",
         icon: LayoutDashboard,
+      },
+      {
+        label: "Orders & Calls",
+        href: "/admin/orders",
+        icon: Receipt,
+        badge: "Live",
+      },
+      {
+        label: "Tables & Billing",
+        href: "/admin/tables",
+        icon: IndianRupee,
       },
     ],
   },
@@ -94,10 +107,10 @@ const NAV_SECTIONS: NavSection[] = [
         icon: Coffee,
       },
       {
-        label: "Allergens (UK 14)",
+        label: "Allergens (14)",
         href: "/admin/allergens",
         icon: AlertCircle,
-        badge: "UK Law",
+        badge: "Safety",
       },
     ],
   },
@@ -188,8 +201,18 @@ const NAV_SECTIONS: NavSection[] = [
 export const AdminSidebar: React.FC = () => {
   const pathname = usePathname();
   const { activeVenue, currentUser, signOut } = useHospitalia();
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  // The page layout reserves only a 64px rail below 768px, so start collapsed on phones and
+  // fold the sidebar away again after navigating (it opens as an overlay when tapped).
+  const isPhone = () => typeof window !== "undefined" && window.innerWidth < 768;
+  const [isCollapsed, setIsCollapsed] = useState(isPhone);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+
+  useEffect(() => {
+    if (isPhone()) {
+      setIsCollapsed(true);
+      setProfileDropdownOpen(false);
+    }
+  }, [pathname]);
 
   return (
     <aside

@@ -52,14 +52,14 @@ export const AdminTopNav: React.FC = () => {
     {
       id: "n2",
       title: "Google Review Target Milestone",
-      desc: "The Willow Café reached 340+ verified 5-star customer ratings.",
+      desc: "Sunanda Canteen reached 340+ verified 5-star customer ratings.",
       time: "2 hours ago",
       unread: false,
     },
     {
       id: "n3",
       title: "Allergen Compliance Matrix Synced",
-      desc: "All 14 UK allergens verified across Autumn brunch menu.",
+      desc: "All 14 major allergens verified across the menu.",
       time: "1 day ago",
       unread: false,
     },
@@ -67,24 +67,24 @@ export const AdminTopNav: React.FC = () => {
 
   return (
     <>
-      <header className="h-16 bg-white border-b border-zinc-200/80 sticky top-0 z-20 px-6 flex items-center justify-between">
+      <header className="h-16 bg-white border-b border-zinc-200/80 sticky top-0 z-20 px-3 sm:px-6 gap-2 flex items-center justify-between">
         {/* Left: Breadcrumbs */}
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex items-center gap-2 text-xs min-w-0 overflow-hidden">
           <Link
             href="/admin"
-            className="text-zinc-400 hover:text-zinc-700 font-medium transition-colors"
+            className="hidden md:inline text-zinc-400 hover:text-zinc-700 font-medium transition-colors"
           >
             Hospitalia
           </Link>
           {breadcrumbs.map((b, idx) => (
             <React.Fragment key={b.href}>
-              <span className="text-zinc-300">/</span>
+              <span className={idx === breadcrumbs.length - 1 ? "hidden md:inline text-zinc-300" : "hidden md:inline text-zinc-300"}>/</span>
               {idx === breadcrumbs.length - 1 ? (
-                <span className="font-semibold text-zinc-900">{b.label}</span>
+                <span className="font-semibold text-zinc-900 truncate">{b.label}</span>
               ) : (
                 <Link
                   href={b.href}
-                  className="text-zinc-500 hover:text-zinc-800 transition-colors"
+                  className="hidden md:inline text-zinc-500 hover:text-zinc-800 transition-colors"
                 >
                   {b.label}
                 </Link>
@@ -94,7 +94,7 @@ export const AdminTopNav: React.FC = () => {
         </div>
 
         {/* Right Action Bar */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {/* Venue Selector Dropdown */}
           <div className="relative">
             <button
@@ -108,7 +108,7 @@ export const AdminTopNav: React.FC = () => {
                   className="w-full h-full object-cover"
                 />
               </div>
-              <span className="max-w-[140px] truncate">{activeVenue.name}</span>
+              <span className="max-w-[72px] sm:max-w-[140px] truncate">{activeVenue.name}</span>
               <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
             </button>
 
@@ -151,7 +151,7 @@ export const AdminTopNav: React.FC = () => {
           {/* Search Trigger */}
           <button
             onClick={() => setSearchOpen(true)}
-            className="hidden md:flex items-center gap-2 px-3 py-1.5 text-xs text-zinc-400 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 rounded-xl transition-colors w-44 justify-between"
+            className="hidden lg:flex items-center gap-2 px-3 py-1.5 text-xs text-zinc-400 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 rounded-xl transition-colors w-44 justify-between"
           >
             <div className="flex items-center gap-1.5">
               <Search className="w-3.5 h-3.5" />
@@ -170,7 +170,7 @@ export const AdminTopNav: React.FC = () => {
             className="text-xs h-8 px-2.5 text-[#3E2723] border-[#D7CCC8] hover:bg-[#F5EEE6]"
           >
             <Smartphone className="w-3.5 h-3.5 text-[#5D4037]" />
-            <span className="hidden sm:inline">Guest Preview</span>
+            <span className="hidden xl:inline">Guest Preview</span>
           </Button>
 
           {/* Notifications Button */}
@@ -219,7 +219,7 @@ export const AdminTopNav: React.FC = () => {
           {/* Help Button */}
           <button
             onClick={() => setHelpModalOpen(true)}
-            className="p-2 rounded-xl text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 transition-colors"
+            className="hidden sm:block p-2 rounded-xl text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 transition-colors"
             title="Hospitalia Help & Support"
           >
             <HelpCircle className="w-4 h-4" />
@@ -232,7 +232,7 @@ export const AdminTopNav: React.FC = () => {
         isOpen={phonePreviewOpen}
         onClose={() => setPhonePreviewOpen(false)}
         title={`Live Guest Hub • ${activeVenue.name}`}
-        description="Experience the responsive mobile web interface exactly as your UK guests see it upon scanning a physical QR code or tapping an NFC plaque."
+        description="Experience the responsive mobile web interface exactly as your guests see it upon scanning a physical QR code or tapping an NFC plaque."
         maxWidth="lg"
       >
         <div className="flex flex-col items-center">
@@ -292,7 +292,7 @@ export const AdminTopNav: React.FC = () => {
             </p>
             {[
               { title: "Manage Menu Items & Prices", href: "/admin/menu/items" },
-              { title: "14 UK Allergens Compliance", href: "/admin/allergens" },
+              { title: "14 Allergens Matrix", href: "/admin/allergens" },
               { title: "Physical Plaque Designer & QR", href: "/admin/plaques" },
               { title: "Loyalty Stamp Card Rules", href: "/admin/loyalty" },
               { title: "Delayed Feedback Inbox", href: "/admin/feedback" },
@@ -316,7 +316,7 @@ export const AdminTopNav: React.FC = () => {
       <Modal
         isOpen={helpModalOpen}
         onClose={() => setHelpModalOpen(false)}
-        title="Hospitalia Product Support & UK Standards"
+        title="Hospitalia Product Support"
         maxWidth="md"
       >
         <div className="text-xs text-zinc-600 space-y-3 leading-relaxed">
@@ -324,16 +324,16 @@ export const AdminTopNav: React.FC = () => {
             Hospitalia is an enterprise smart QR + NFC hospitality engagement system built specifically for British cafés, gastro pubs, and boutique hotel restaurants.
           </p>
           <div className="p-3 bg-zinc-50 rounded-xl border border-zinc-200 space-y-1.5">
-            <p className="font-semibold text-zinc-800">Key UK Standards Built-In:</p>
+            <p className="font-semibold text-zinc-800">Built for Indian hospitality:</p>
             <ul className="list-disc pl-4 space-y-1 text-zinc-600">
-              <li>14 Food Standards Agency (FSA) regulated allergens matrix</li>
-              <li>VAT 20% British hospitality tax calculation presets</li>
+              <li>14 major allergens matrix for every dish</li>
+              <li>GST-inclusive pricing with CGST/SGST bills for every table</li>
               <li>Anonymous delayed guest feedback (2–6 hour delay protects on-shift staff)</li>
-              <li>WPA3 Wi-Fi credential quick-taps for UK guests</li>
+              <li>WPA3 Wi-Fi credential quick-taps for guests</li>
             </ul>
           </div>
           <p className="text-zinc-500 text-[11px]">
-            Need priority assistance? Contact your dedicated UK account manager at{" "}
+            Need priority assistance? Contact your dedicated account manager at{" "}
             <span className="font-medium text-zinc-800">support@hospitalia.co.uk</span>
           </p>
         </div>

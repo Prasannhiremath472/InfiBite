@@ -36,7 +36,7 @@ import {
 import { useHospitalia } from "@/context/HospitaliaContext";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
-import { formatGBP } from "@/lib/utils";
+import { formatINR } from "@/lib/utils";
 
 export default function AdminDashboardPage() {
   const {
@@ -527,7 +527,7 @@ export default function AdminDashboardPage() {
                       {item.name}
                     </h4>
                     <span className="text-[10px] text-zinc-400">
-                      {item.subCategory} • {formatGBP(item.price)}
+                      {item.subCategory} • {formatINR(item.price)}
                     </span>
                   </div>
                 </div>

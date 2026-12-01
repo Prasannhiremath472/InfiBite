@@ -1,6 +1,6 @@
-import { AllergenDefinition, UKAllergen } from "@/types";
+import { AllergenDefinition, Allergen } from "@/types";
 
-export const UK_ALLERGENS: AllergenDefinition[] = [
+export const ALLERGENS: AllergenDefinition[] = [
   {
     id: "celery",
     name: "Celery",
@@ -101,10 +101,10 @@ export const UK_ALLERGENS: AllergenDefinition[] = [
   },
 ];
 
-export const ALLERGEN_MAP: Record<UKAllergen, AllergenDefinition> = UK_ALLERGENS.reduce(
+export const ALLERGEN_MAP: Record<Allergen, AllergenDefinition> = ALLERGENS.reduce(
   (acc, curr) => {
     acc[curr.id] = curr;
     return acc;
   },
-  {} as Record<UKAllergen, AllergenDefinition>
+  {} as Record<Allergen, AllergenDefinition>
 );

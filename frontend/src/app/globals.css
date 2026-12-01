@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 30 50% 98%; /* #FFFBF7 Warm Appetizing White */
+    --foreground: 0 0% 12%; /* #1F1F1F Dark Charcoal */
+    
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 12%;
+    
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 12%;
+    
+    --primary: 27 96% 54%; /* #FC8019 Signature Swiggy Orange */
+    --primary-foreground: 0 0% 100%;
+    
+    --secondary: 28 100% 95%; /* #FFF2E8 Soft Orange Wash */
+    --secondary-foreground: 24 95% 36%;
+    
+    --muted: 25 20% 96%;
+    --muted-foreground: 0 0% 45%;
+    
+    --accent: 28 100% 94%;
+    --accent-foreground: 24 95% 36%;
+    
+    --destructive: 0 75% 55%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 25 15% 90%;
+    --input: 25 15% 90%;
+    --ring: 27 96% 54%;
+    --radius: 0.75rem;
+  }
+}
+
+body {
+  color: hsl(var(--foreground));
+  background: hsl(var(--background));
+  font-feature-settings: "rlig" 1, "calt" 1, "cv02" 1, "cv03" 1, "cv04" 1, "cv11" 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom subtle coffee-toned scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #d7ccc8;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #a1887f;
+}
+
+/* Shimmer & subtle transitions */
+.transition-smooth {
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Plaque textured effects */
+.plaque-coffee {
+  background: linear-gradient(135deg, #4e342e 0%, #3e2723 50%, #5d4037 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.plaque-brass {
+  background: linear-gradient(135deg, #d4af37 0%, #aa820a 50%, #f3e5ab 75%, #b8860b 100%);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.plaque-obsidian {
+  background: linear-gradient(145deg, #271d1a 0%, #17100e 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.plaque-ceramic {
+  background: linear-gradient(145deg, #ffffff 0%, #f7f3ee 100%);
+  border: 1px solid #ebdccf;
+}

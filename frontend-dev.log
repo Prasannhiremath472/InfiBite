@@ -95,3 +95,171 @@ Import trace for requested module:
  ✓ Compiled in 2.3s (1218 modules)
  ✓ Compiled in 539ms (887 modules)
  ✓ Compiled in 1004ms (887 modules)
+ GET /login 200 in 358ms
+ ○ Compiling /v/[venueSlug] ...
+ ✓ Compiled /v/[venueSlug] in 3.2s (1349 modules)
+ GET /v/sunanda-canteen?table=7&plaque=SUN-T04 200 in 4678ms
+ GET /login 200 in 66ms
+ ○ Compiling /admin ...
+ ✓ Compiled /admin in 1563ms (968 modules)
+ ○ Compiling /admin/tables ...
+ ✓ Compiled /admin/tables in 1325ms (1908 modules)
+ GET /admin/tables 200 in 1483ms
+ GET /v/sunanda-canteen?table=7&plaque=SUN-T04 200 in 242ms
+ GET /login 200 in 74ms
+ GET /admin/tables 200 in 66ms
+ GET /admin/tables 200 in 60ms
+ ✓ Compiled in 1995ms (1377 modules)
+ GET /v/sunanda-canteen?table=7&plaque=SUN-T04 200 in 376ms
+ GET /login 200 in 60ms
+ ✓ Compiled /admin in 315ms (976 modules)
+ GET /admin/tables 200 in 235ms
+ GET /admin/tables 200 in 91ms
+ ✓ Compiled in 888ms (946 modules)
+ ✓ Compiled in 772ms (946 modules)
+ ✓ Compiled in 427ms (946 modules)
+ ✓ Compiled in 704ms (946 modules)
+ ✓ Compiled in 1093ms (946 modules)
+ ✓ Compiled in 892ms (946 modules)
+ ✓ Compiled in 801ms (946 modules)
+ ✓ Compiled in 440ms (946 modules)
+ ✓ Compiled in 517ms (946 modules)
+ ✓ Compiled in 374ms (946 modules)
+ ✓ Compiled in 355ms (946 modules)
+ ✓ Compiled in 495ms (946 modules)
+ ✓ Compiled in 402ms (946 modules)
+ ✓ Compiled in 381ms (946 modules)
+ ✓ Compiled in 515ms (946 modules)
+ ✓ Compiled in 448ms (946 modules)
+ ✓ Compiled in 491ms (946 modules)
+ ✓ Compiled in 614ms (946 modules)
+ ✓ Compiled in 520ms (946 modules)
+ ✓ Compiled in 535ms (946 modules)
+ ✓ Compiled in 624ms (946 modules)
+ ✓ Compiled in 659ms (946 modules)
+ ✓ Compiled in 749ms (946 modules)
+ ✓ Compiled in 423ms (946 modules)
+ ✓ Compiled in 1086ms (1377 modules)
+ GET /login 200 in 198ms
+ ✓ Compiled in 3.4s (1377 modules)
+ ✓ Compiled in 980ms (946 modules)
+ GET /v/sunanda-canteen 200 in 546ms
+ GET /v/sunanda-canteen 200 in 71ms
+ GET /v/sunanda-canteen 200 in 69ms
+ ○ Compiling /super-admin ...
+ ✓ Compiled /super-admin in 13.3s (2185 modules)
+ GET /super-admin 200 in 15591ms
+ ○ Compiling /super-admin/clients ...
+ ✓ Compiled /super-admin/clients in 2s (2210 modules)
+ GET /super-admin/clients 200 in 2419ms
+ ○ Compiling /super-admin/venues ...
+ ✓ Compiled /super-admin/venues in 1966ms (2224 modules)
+ GET /super-admin/venues 200 in 2210ms
+ ○ Compiling /super-admin/administrators ...
+ ✓ Compiled /super-admin/administrators in 1492ms (2234 modules)
+ GET /super-admin/administrators 200 in 1960ms
+ ○ Compiling /super-admin/subscriptions ...
+ ✓ Compiled /super-admin/subscriptions in 1318ms (2242 modules)
+ GET /super-admin/subscriptions 200 in 1704ms
+ ○ Compiling /super-admin/plans ...
+ ✓ Compiled /super-admin/plans in 1175ms (2250 modules)
+ GET /super-admin/plans 200 in 1351ms
+ ○ Compiling /super-admin/features ...
+ ✓ Compiled /super-admin/features in 1049ms (2259 modules)
+ GET /super-admin/features 200 in 1332ms
+ ○ Compiling /super-admin/invoices ...
+ ✓ Compiled /super-admin/invoices in 1250ms (2267 modules)
+ GET /super-admin/invoices 200 in 1431ms
+ ○ Compiling /super-admin/billing ...
+ ✓ Compiled /super-admin/billing in 1087ms (2275 modules)
+ GET /super-admin/billing 200 in 1368ms
+ ○ Compiling /super-admin/analytics ...
+ ✓ Compiled /super-admin/analytics in 1565ms (2278 modules)
+ GET /super-admin/analytics 200 in 1791ms
+ ○ Compiling /super-admin/support ...
+ ✓ Compiled /super-admin/support in 1343ms (2286 modules)
+ GET /super-admin/support 200 in 1553ms
+ ○ Compiling /super-admin/notifications ...
+ ✓ Compiled /super-admin/notifications in 1515ms (2296 modules)
+ GET /super-admin/notifications 200 in 1750ms
+ ○ Compiling /super-admin/audit-logs ...
+ ✓ Compiled /super-admin/audit-logs in 1249ms (2304 modules)
+ GET /super-admin/audit-logs 200 in 1421ms
+ ○ Compiling /super-admin/activity ...
+ ✓ Compiled /super-admin/activity in 1260ms (2312 modules)
+ GET /super-admin/activity 200 in 1464ms
+ ○ Compiling /super-admin/users ...
+ ✓ Compiled /super-admin/users in 1267ms (2322 modules)
+ GET /super-admin/users 200 in 1498ms
+ ○ Compiling /super-admin/roles ...
+ ✓ Compiled /super-admin/roles in 1250ms (2330 modules)
+ GET /super-admin/roles 200 in 1675ms
+ ○ Compiling /super-admin/settings ...
+ ✓ Compiled /super-admin/settings in 1410ms (2342 modules)
+ GET /super-admin/settings 200 in 1577ms
+ ○ Compiling /super-admin/integrations ...
+ ✓ Compiled /super-admin/integrations in 1510ms (2350 modules)
+ GET /super-admin/integrations 200 in 1671ms
+ ○ Compiling /super-admin/onboarding ...
+ ✓ Compiled /super-admin/onboarding in 1853ms (2368 modules)
+ GET /super-admin/onboarding 200 in 2114ms
+ GET /super-admin/clients 200 in 83ms
+ GET /super-admin/subscriptions 200 in 127ms
+ GET /super-admin 200 in 182ms
+ GET /super-admin/clients 200 in 2247ms
+ GET /super-admin/venues 200 in 166ms
+ GET /super-admin/administrators 200 in 179ms
+ GET /super-admin/subscriptions 200 in 54ms
+ GET /super-admin/plans 200 in 110ms
+ GET /super-admin/features 200 in 146ms
+ GET /super-admin/invoices 200 in 99ms
+ GET /super-admin/billing 200 in 190ms
+ GET /super-admin/analytics 200 in 86ms
+ GET /super-admin/support 200 in 94ms
+ GET /super-admin/notifications 200 in 82ms
+ GET /super-admin/audit-logs 200 in 236ms
+ GET /super-admin/activity 200 in 93ms
+ GET /super-admin/users 200 in 130ms
+ GET /super-admin/roles 200 in 91ms
+ GET /super-admin/settings 200 in 109ms
+ GET /super-admin/integrations 200 in 79ms
+ GET /super-admin/onboarding 200 in 127ms
+ GET /super-admin/clients 200 in 55ms
+ GET /super-admin/subscriptions 200 in 78ms
+ GET /super-admin 200 in 49ms
+ GET /super-admin 200 in 51ms
+ GET /super-admin/clients 200 in 64ms
+ GET /super-admin/venues 200 in 105ms
+ GET /super-admin/administrators 200 in 137ms
+ GET /super-admin/subscriptions 200 in 102ms
+ GET /super-admin/plans 200 in 87ms
+ GET /super-admin/features 200 in 46ms
+ GET /super-admin/invoices 200 in 60ms
+ GET /super-admin/billing 200 in 53ms
+ GET /super-admin/analytics 200 in 63ms
+ GET /super-admin/support 200 in 80ms
+ GET /super-admin/notifications 200 in 73ms
+ GET /super-admin/audit-logs 200 in 65ms
+ GET /super-admin/activity 200 in 97ms
+ GET /super-admin/users 200 in 58ms
+ GET /super-admin/roles 200 in 51ms
+ GET /super-admin/settings 200 in 98ms
+ GET /super-admin/integrations 200 in 67ms
+ GET /super-admin/onboarding 200 in 103ms
+ GET /super-admin/clients 200 in 86ms
+ ○ Compiling /super-admin/clients/[id] ...
+ ✓ Compiled /super-admin/clients/[id] in 6.5s (2376 modules)
+ GET /super-admin/clients/36d5889e-9c49-4921-8760-5a0683490e69 200 in 7739ms
+ GET /super-admin/subscriptions 200 in 222ms
+ ○ Compiling /super-admin/subscriptions/[id] ...
+ ✓ Compiled /super-admin/subscriptions/[id] in 3.7s (2389 modules)
+ GET /super-admin/subscriptions/bdd6e05b-0457-4c49-a93e-a6e3cc6ebace 200 in 4889ms
+ GET /super-admin 200 in 502ms
+ GET /super-admin/onboarding 200 in 95ms
+ GET /super-admin 200 in 55ms
+ GET /super-admin/onboarding 200 in 184ms
+ GET /super-admin/clients 200 in 132ms
+ ✓ Compiled in 6.3s (2217 modules)
+ ✓ Compiled in 1255ms (1171 modules)
+ ✓ Compiled in 1210ms (1171 modules)
+[?25h

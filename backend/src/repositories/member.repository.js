@@ -43,11 +43,16 @@ export async function emailExists(venueId, email, exceptId = '') {
   return rows.length > 0;
 }
 
+export async function phoneExists(venueId, phone, exceptId = '') {
+  const [rows] = await pool.query('SELECT 1 FROM guest_members WHERE venue_id = ? AND phone = ? AND id <> ? LIMIT 1', [venueId, phone, exceptId]);
+  return rows.length > 0;
+}
+
 export async function insert(conn, m) {
   await conn.query(
     `INSERT INTO guest_members (id, venue_id, name, email, phone, current_stamps, target_stamps, rewards_redeemed, status)
      VALUES (?, ?, ?, ?, ?, ?, ?, 0, 'Active')`,
-    [m.id, m.venueId, m.name, m.email, m.phone ?? null, m.currentStamps, m.targetStamps]
+    [m.id, m.venueId, m.name, m.email ?? null, m.phone ?? null, m.currentStamps, m.targetStamps]
   );
 }
 

@@ -54,6 +54,32 @@ export default function AdminDashboardPage() {
     currentUser,
   } = useHospitalia();
 
+  const busiestHour = HOURLY_ACTIVITY_DATA.reduce<(typeof HOURLY_ACTIVITY_DATA)[number] | null>(
+    (best, h) => (!best || h.scans > best.scans ? h : best),
+    null
+  );
+
+  const recentActivity = [
+    ...activeVenueMembers.map((m) => ({
+      id: `m-${m.id}`,
+      at: m.registeredAt,
+      event: "Loyalty sign-up",
+      detail: `${m.name} joined the stamp club.`,
+      badge: "Loyalty",
+      badgeVariant: "amber" as const,
+    })),
+    ...activeVenueFeedback.map((f) => ({
+      id: `f-${f.id}`,
+      at: f.submittedAt,
+      event: "Feedback received",
+      detail: f.message,
+      badge: "Feedback",
+      badgeVariant: "purple" as const,
+    })),
+  ]
+    .sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime())
+    .slice(0, 6);
+
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
@@ -357,8 +383,11 @@ export default function AdminDashboardPage() {
           </div>
 
           <div className="mt-3 pt-3 border-t border-zinc-100 flex items-center justify-between text-xs text-zinc-600">
-            <span>Busiest Hour: 13:00 (86 scans)</span>
-            <span className="font-semibold text-[#064E3B]">98.2% uptime</span>
+            <span>
+              {busiestHour && busiestHour.scans > 0
+                ? `Busiest hour: ${busiestHour.time} (${busiestHour.scans} scan${busiestHour.scans === 1 ? "" : "s"})`
+                : "No scans recorded yet today"}
+            </span>
           </div>
         </div>
       </div>
@@ -544,72 +573,38 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* Row 3: Live Recent Activity Stream */}
+      {/* Row 3: Recent guest activity (real sign-ups and feedback) */}
       <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-card">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h3 className="text-sm font-bold text-zinc-900 tracking-tight">
-              Live Guest Activity Stream
-            </h3>
-            <p className="text-xs text-zinc-500">
-              Real-time plaque scans, loyalty enrolments, and delayed feedback submissions
-            </p>
-          </div>
-          <Badge variant="emerald">Live Webhook Feed</Badge>
+        <div className="mb-4">
+          <h3 className="text-sm font-bold text-zinc-900 tracking-tight">Recent Guest Activity</h3>
+          <p className="text-xs text-zinc-500">Latest loyalty sign-ups and feedback for this venue</p>
         </div>
 
-        <div className="divide-y divide-zinc-100">
-          {[
-            {
-              event: "Loyalty Stamp Collected",
-              detail: "Oliver Thorne scanned plaque WIL-CTR-01 (Stamp 7 of 9).",
-              time: "4 mins ago",
-              badge: "Loyalty",
-              badgeVariant: "amber" as const,
-            },
-            {
-              event: "Anonymous Honest Feedback Scheduled",
-              detail: "Guest submitted feedback on Marylebone batch brew. Delivery countdown running (3.5h delay).",
-              time: "28 mins ago",
-              badge: "Delayed Feedback",
-              badgeVariant: "purple" as const,
-            },
-            {
-              event: "NFC Plaque Tap",
-              detail: "iPhone 16 tapped Table 4 Courtyard plaque (WIL-T04). Menu launched instantly.",
-              time: "42 mins ago",
-              badge: "NFC Plaque",
-              badgeVariant: "emerald" as const,
-            },
-            {
-              event: "Google Review CTA Click",
-              detail: "Guest initiated 5-star Google Review navigation from digital checkout banner.",
-              time: "1 hour ago",
-              badge: "Reviews",
-              badgeVariant: "blue" as const,
-            },
-          ].map((act, i) => (
-            <div key={i} className="py-3 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-zinc-900">
-                      {act.event}
-                    </span>
-                    <Badge variant={act.badgeVariant} size="sm">
-                      {act.badge}
-                    </Badge>
+        {recentActivity.length === 0 ? (
+          <p className="text-xs text-zinc-500 py-6 text-center">
+            Nothing yet. Sign-ups and feedback appear here as guests scan your QR codes.
+          </p>
+        ) : (
+          <div className="divide-y divide-zinc-100">
+            {recentActivity.map((act) => (
+              <div key={act.id} className="py-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-2 h-2 rounded-full bg-emerald-600 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-zinc-900">{act.event}</span>
+                      <Badge variant={act.badgeVariant} size="sm">
+                        {act.badge}
+                      </Badge>
+                    </div>
+                    <p className="text-[11px] text-zinc-500 mt-0.5 truncate">{act.detail}</p>
                   </div>
-                  <p className="text-[11px] text-zinc-500 mt-0.5">{act.detail}</p>
                 </div>
+                <span className="text-xs text-zinc-400 shrink-0">{new Date(act.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
               </div>
-              <span className="text-xs text-zinc-400 font-mono shrink-0">
-                {act.time}
-              </span>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

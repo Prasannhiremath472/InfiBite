@@ -2,8 +2,9 @@ import { pool, exec } from '../config/database.js';
 import { toJson } from '../utils/mappers.js';
 import { mapUser } from '../models/user.model.js';
 
-const SELECT = `SELECT u.*, (SELECT JSON_ARRAYAGG(uv.venue_id) FROM user_venues uv WHERE uv.user_id = u.id) AS venue_ids
-                FROM users u`;
+const SELECT = `SELECT u.*, o.status AS org_status,
+                (SELECT JSON_ARRAYAGG(uv.venue_id) FROM user_venues uv WHERE uv.user_id = u.id) AS venue_ids
+                FROM users u JOIN organizations o ON o.id = u.organization_id`;
 
 export async function findById(id, conn) {
   const [rows] = await exec(conn).query(`${SELECT} WHERE u.id = ? LIMIT 1`, [id]);
@@ -33,11 +34,11 @@ export async function listByOrganization(organizationId) {
 export async function create(conn, u) {
   await conn.query(
     `INSERT INTO users (id, organization_id, name, email, password_hash, role, status, avatar_url,
-                        invite_token_hash, invite_expires_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                        invite_token_hash, invite_expires_at, phone, designation)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       u.id, u.organizationId, u.name, u.email.toLowerCase(), u.passwordHash ?? null, u.role, u.status,
-      u.avatarUrl ?? null, u.inviteTokenHash ?? null, u.inviteExpiresAt ?? null,
+      u.avatarUrl ?? null, u.inviteTokenHash ?? null, u.inviteExpiresAt ?? null, u.phone ?? '', u.designation ?? '',
     ]
   );
 }

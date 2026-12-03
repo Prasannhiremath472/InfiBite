@@ -8,12 +8,10 @@ import {
   CheckCircle2,
   Store,
   Repeat,
-  PoundSterling,
+  IndianRupee,
   TrendingUp,
   Clock,
   Sparkles,
-  ArrowUpRight,
-  ArrowDownRight,
   AlertCircle,
   Calendar,
 } from "lucide-react";
@@ -30,15 +28,13 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  LineChart,
-  Line,
 } from "recharts";
 import { useSuperAdmin } from "@/super-admin/context/SuperAdminContext";
 import { InvoiceRecord, TimeRangeFilter } from "@/super-admin/types";
 import {
-  formatGBPExact,
-  formatUKDate,
-  formatUKDateTime,
+  formatINRExact,
+  formatDate,
+  formatDateTime,
 } from "@/super-admin/utils/formatters";
 import {
   SABadge,
@@ -59,86 +55,97 @@ const TIME_FILTERS: { id: TimeRangeFilter; label: string }[] = [
 
 const PLAN_COLORS = ["#52525B", "#064E3B", "#D97706", "#0284C7"];
 
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+};
+const DAY = 86_400_000;
+const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+const monthKey = (iso: string) => iso.slice(0, 7);
+const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function periodOf(range: TimeRangeFilter, customStart: string, customEnd: string): { from: string; to: string } {
+  const now = new Date();
+  const to = isoDay(now);
+  if (range === "custom") return { from: customStart || to, to: customEnd || to };
+  const days = range === "today" ? 0 : range === "7d" ? 6 : range === "30d" ? 29 : 89;
+  return { from: isoDay(new Date(now.getTime() - days * DAY)), to };
+}
+
 export default function SuperAdminDashboardPage() {
-  const { db } = useSuperAdmin();
+  const { db, currentUser } = useSuperAdmin();
   const [timeRange, setTimeRange] = useState<TimeRangeFilter>("30d");
-  const [customStart, setCustomStart] = useState("2026-10-01");
-  const [customEnd, setCustomEnd] = useState("2026-11-30");
+  const [customStart, setCustomStart] = useState(() => isoDay(new Date(Date.now() - 29 * DAY)));
+  const [customEnd, setCustomEnd] = useState(() => isoDay(new Date()));
   const [previewInvoice, setPreviewInvoice] = useState<InvoiceRecord | null>(null);
+
+  const period = useMemo(() => periodOf(timeRange, customStart, customEnd), [timeRange, customStart, customEnd]);
+  const inPeriod = (iso: string | null | undefined) => Boolean(iso) && iso!.slice(0, 10) >= period.from && iso!.slice(0, 10) <= period.to;
 
   const metrics = useMemo(() => {
     const activeClients = db.clients.filter((c) => c.status === "Active");
-    const trialClients = db.clients.filter((c) => c.status === "Trial");
-    const activeSubs = db.subscriptions.filter(
-      (s) => s.status === "Active" || s.status === "Trialing"
-    );
+    const trialSubs = db.subscriptions.filter((s) => s.status === "Trialing");
+    const activeSubs = db.subscriptions.filter((s) => s.status === "Active" || s.status === "Trialing");
     const billingSubs = db.subscriptions.filter((s) => s.status === "Active");
-    const mrr = billingSubs.reduce((sum, s) => sum + s.effectiveMonthlyGBP, 0);
-    const arr = mrr * 12;
+    const mrr = billingSubs.reduce((sum, s) => sum + s.effectiveMonthlyINR, 0);
     const pendingTotal = db.invoices
       .filter((i) => i.status === "Pending" || i.status === "Overdue")
-      .reduce((sum, i) => sum + i.totalGBP, 0);
-
-    const mult =
-      timeRange === "today"
-        ? 0.6
-        : timeRange === "7d"
-          ? 0.85
-          : timeRange === "90d"
-            ? 1.45
-            : 1;
+      .reduce((sum, i) => sum + i.totalINR, 0);
+    const collectedInPeriod = db.transactions
+      .filter((t) => t.status === "Success" && inPeriod(t.createdAt))
+      .reduce((sum, t) => sum + t.amountINR, 0);
 
     return {
       totalClients: db.clients.length,
+      newClients: db.clients.filter((c) => inPeriod(c.createdAt)).length,
       activeClients: activeClients.length,
       totalVenues: db.venues.length,
+      newVenues: db.venues.filter((v) => inPeriod(v.createdAt)).length,
       activeSubs: activeSubs.length,
       mrr,
-      arr,
+      arr: mrr * 12,
       pendingTotal,
-      trialCount: trialClients.length,
-      mult,
+      pendingCount: db.invoices.filter((i) => i.status === "Pending" || i.status === "Overdue").length,
+      trialCount: trialSubs.length,
+      collectedInPeriod,
     };
-  }, [db, timeRange]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [db, period]);
 
-  const revenueSeries = useMemo(() => {
-    const base = [
-      { month: "Jun", mrr: 410, collected: 482, growth: 8.2 },
-      { month: "Jul", mrr: 529, collected: 615, growth: 12.1 },
-      { month: "Aug", mrr: 648, collected: 742, growth: 14.8 },
-      { month: "Sep", mrr: 697, collected: 812, growth: 7.6 },
-      { month: "Oct", mrr: 746, collected: 890, growth: 7.0 },
-      {
-        month: "Nov",
-        mrr: Math.round(metrics.mrr),
-        collected: Math.round(
-          db.transactions
-            .filter((t) => t.status === "Paid")
-            .reduce((s, t) => s + t.amountGBP, 0) / 3
-        ),
-        growth: 11.4,
-      },
-    ];
-    return timeRange === "7d" || timeRange === "today" ? base.slice(-4) : base;
-  }, [db.transactions, metrics.mrr, timeRange]);
+  // Last six calendar months, built from real invoices, payments and client records
+  const months = useMemo(() => {
+    const now = new Date();
+    return Array.from({ length: 6 }, (_, i) => {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (5 - i), 1));
+      return { key: d.toISOString().slice(0, 7), label: MONTH_LABELS[d.getUTCMonth()] };
+    });
+  }, []);
+
+  const revenueSeries = useMemo(
+    () =>
+      months.map((m) => ({
+        month: m.label,
+        billed: Math.round(db.invoices.filter((i) => i.status !== "Draft" && monthKey(i.issueDate) === m.key).reduce((sum, i) => sum + i.totalINR, 0)),
+        collected: Math.round(db.transactions.filter((t) => t.status === "Success" && monthKey(t.createdAt) === m.key).reduce((sum, t) => sum + t.amountINR, 0)),
+      })),
+    [db.invoices, db.transactions, months]
+  );
+
+  const collectedMoM = useMemo(() => {
+    const cur = revenueSeries[revenueSeries.length - 1]?.collected ?? 0;
+    const prev = revenueSeries[revenueSeries.length - 2]?.collected ?? 0;
+    if (prev <= 0) return null;
+    return Math.round(((cur - prev) / prev) * 1000) / 10;
+  }, [revenueSeries]);
 
   const clientGrowthSeries = useMemo(
-    () => [
-      { month: "Jun", newClients: 2, active: 3, inactive: 0 },
-      { month: "Jul", newClients: 1, active: 4, inactive: 0 },
-      { month: "Aug", newClients: 1, active: 5, inactive: 0 },
-      { month: "Sep", newClients: 1, active: 5, inactive: 0 },
-      { month: "Oct", newClients: 1, active: 6, inactive: 1 },
-      {
-        month: "Nov",
-        newClients: Math.max(1, db.clients.length - 5),
-        active: metrics.activeClients + metrics.trialCount,
-        inactive: db.clients.filter(
-          (c) => c.status === "Suspended" || c.status === "Cancelled"
-        ).length,
-      },
-    ],
-    [db.clients, metrics.activeClients, metrics.trialCount]
+    () =>
+      months.map((m) => ({
+        month: m.label,
+        newClients: db.clients.filter((c) => monthKey(c.createdAt) === m.key).length,
+        total: db.clients.filter((c) => monthKey(c.createdAt) <= m.key).length,
+      })),
+    [db.clients, months]
   );
 
   const planDistribution = useMemo(() => {
@@ -149,78 +156,19 @@ export default function SuperAdminDashboardPage() {
   }, [db.plans, db.subscriptions]);
 
   const kpiCards = [
-    {
-      label: "Total Clients",
-      value: String(metrics.totalClients),
-      delta: "+16.7%",
-      positive: true,
-      compare: `vs ${Math.max(1, metrics.totalClients - 1)} prev period`,
-      icon: Building2,
-      spark: [3, 4, 4, 5, 6, metrics.totalClients],
-    },
+    { label: "Total Clients", value: String(metrics.totalClients), note: `${metrics.newClients} new in selected period`, icon: Building2 },
     {
       label: "Active Clients",
       value: String(metrics.activeClients),
-      delta: "+12.4%",
-      positive: true,
-      compare: `${Math.round((metrics.activeClients / Math.max(1, metrics.totalClients)) * 100)}% of estate`,
+      note: `${Math.round((metrics.activeClients / Math.max(1, metrics.totalClients)) * 100)}% of all clients`,
       icon: CheckCircle2,
-      spark: [2, 3, 4, 4, 5, metrics.activeClients],
     },
-    {
-      label: "Total Venues",
-      value: String(metrics.totalVenues),
-      delta: "+25.0%",
-      positive: true,
-      compare: `vs ${Math.max(1, metrics.totalVenues - 2)} prev period`,
-      icon: Store,
-      spark: [4, 5, 7, 8, 9, metrics.totalVenues],
-    },
-    {
-      label: "Active Subscriptions",
-      value: String(metrics.activeSubs),
-      delta: "+14.2%",
-      positive: true,
-      compare: "incl. active trials",
-      icon: Repeat,
-      spark: [3, 4, 4, 5, 5, metrics.activeSubs],
-    },
-    {
-      label: "Monthly Recurring (MRR)",
-      value: formatGBPExact(metrics.mrr),
-      delta: "+11.4%",
-      positive: true,
-      compare: "excl. UK VAT",
-      icon: PoundSterling,
-      spark: [410, 529, 648, 697, 746, metrics.mrr],
-    },
-    {
-      label: "Annual Recurring (ARR)",
-      value: formatGBPExact(metrics.arr),
-      delta: "+11.4%",
-      positive: true,
-      compare: "annualised run-rate",
-      icon: TrendingUp,
-      spark: [4920, 6348, 7776, 8364, 8952, metrics.arr],
-    },
-    {
-      label: "Pending Payments",
-      value: formatGBPExact(metrics.pendingTotal),
-      delta: "-8.2%",
-      positive: true,
-      compare: "open & overdue invoices",
-      icon: Clock,
-      spark: [260, 220, 190, 240, 210, metrics.pendingTotal],
-    },
-    {
-      label: "Trial Accounts",
-      value: String(metrics.trialCount),
-      delta: "+1 new",
-      positive: true,
-      compare: "14–30 day trials",
-      icon: Sparkles,
-      spark: [1, 2, 1, 2, 1, metrics.trialCount],
-    },
+    { label: "Total Venues", value: String(metrics.totalVenues), note: `${metrics.newVenues} new in selected period`, icon: Store },
+    { label: "Active Subscriptions", value: String(metrics.activeSubs), note: "including active trials", icon: Repeat },
+    { label: "Monthly Recurring (MRR)", value: formatINRExact(metrics.mrr), note: "paying subscriptions, excl. GST", icon: IndianRupee },
+    { label: "Annual Recurring (ARR)", value: formatINRExact(metrics.arr), note: "MRR × 12", icon: TrendingUp },
+    { label: "Pending Payments", value: formatINRExact(metrics.pendingTotal), note: `${metrics.pendingCount} open or overdue invoice${metrics.pendingCount === 1 ? "" : "s"}`, icon: Clock },
+    { label: "Trial Accounts", value: String(metrics.trialCount), note: `${formatINRExact(metrics.collectedInPeriod)} collected in period`, icon: Sparkles },
   ];
 
   const recentClients = db.clients.slice(0, 5);
@@ -233,7 +181,7 @@ export default function SuperAdminDashboardPage() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-zinc-200/80">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-zinc-950">
-            Good morning, Admin
+            {greeting()}, {currentUser?.name.split(" ")[0] ?? "there"}
           </h1>
           <p className="text-[13px] text-zinc-500 mt-0.5">
             Here&apos;s your platform overview.
@@ -290,56 +238,17 @@ export default function SuperAdminDashboardPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {kpiCards.map((kpi) => {
           const Icon = kpi.icon;
-          const sparkData = kpi.spark.map((v, i) => ({ i, v }));
           return (
             <SACard key={kpi.label} className="p-4 flex flex-col justify-between">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-zinc-500">
-                  {kpi.label}
-                </span>
+                <span className="text-xs font-medium text-zinc-500">{kpi.label}</span>
                 <div className="w-7 h-7 rounded-md bg-zinc-50 border border-zinc-200/70 flex items-center justify-center text-zinc-600">
                   <Icon className="w-3.5 h-3.5" />
                 </div>
               </div>
-
-              <div className="mt-2.5 flex items-end justify-between gap-2">
-                <div>
-                  <div className="text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">
-                    {kpi.value}
-                  </div>
-                  <div className="flex items-center gap-1.5 mt-1">
-                    <span
-                      className={`inline-flex items-center text-[11px] font-medium ${
-                        kpi.positive ? "text-emerald-700" : "text-rose-600"
-                      }`}
-                    >
-                      {kpi.positive ? (
-                        <ArrowUpRight className="w-3 h-3" />
-                      ) : (
-                        <ArrowDownRight className="w-3 h-3" />
-                      )}
-                      {kpi.delta}
-                    </span>
-                    <span className="text-[11px] text-zinc-400">
-                      {kpi.compare}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Mini Sparkline */}
-                <div className="w-20 h-10 shrink-0">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={sparkData}>
-                      <Line
-                        type="monotone"
-                        dataKey="v"
-                        stroke="#064E3B"
-                        strokeWidth={1.75}
-                        dot={false}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
+              <div className="mt-2.5">
+                <div className="text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">{kpi.value}</div>
+                <p className="text-[11px] text-zinc-400 mt-1">{kpi.note}</p>
               </div>
             </SACard>
           );
@@ -356,10 +265,15 @@ export default function SuperAdminDashboardPage() {
                 Revenue Overview
               </h2>
               <p className="text-xs text-zinc-500">
-                MRR vs payment collections (GBP)
+                Invoiced vs collected per month (INR)
               </p>
             </div>
-            <SABadge variant="emerald">+11.4% MoM</SABadge>
+            {collectedMoM !== null && (
+              <SABadge variant={collectedMoM >= 0 ? "emerald" : "rose"}>
+                {collectedMoM >= 0 ? "+" : ""}
+                {collectedMoM}% collected MoM
+              </SABadge>
+            )}
           </div>
           <div className="h-60">
             <ResponsiveContainer width="100%" height="100%">
@@ -375,7 +289,7 @@ export default function SuperAdminDashboardPage() {
                   tick={{ fontSize: 11, fill: "#71717a" }}
                   axisLine={false}
                   tickLine={false}
-                  tickFormatter={(v) => `£${v}`}
+                  tickFormatter={(v) => `₹${Number(v).toLocaleString("en-IN")}`}
                 />
                 <Tooltip
                   contentStyle={{
@@ -386,8 +300,8 @@ export default function SuperAdminDashboardPage() {
                 />
                 <Area
                   type="monotone"
-                  dataKey="mrr"
-                  name="MRR (£)"
+                  dataKey="billed"
+                  name="Invoiced (₹)"
                   stroke="#064E3B"
                   fill="#d1fae5"
                   strokeWidth={2}
@@ -395,7 +309,7 @@ export default function SuperAdminDashboardPage() {
                 <Area
                   type="monotone"
                   dataKey="collected"
-                  name="Collected (£)"
+                  name="Collected (₹)"
                   stroke="#0284c7"
                   fill="#e0f2fe"
                   strokeWidth={1.75}
@@ -413,7 +327,7 @@ export default function SuperAdminDashboardPage() {
                 Client Growth
               </h2>
               <p className="text-xs text-zinc-500">
-                Active vs inactive hospitality accounts
+                Total and newly onboarded clients per month
               </p>
             </div>
             <Link
@@ -446,24 +360,8 @@ export default function SuperAdminDashboardPage() {
                     borderColor: "#e4e4e7",
                   }}
                 />
-                <Bar
-                  dataKey="active"
-                  name="Active / Trial"
-                  fill="#064E3B"
-                  radius={[4, 4, 0, 0]}
-                />
-                <Bar
-                  dataKey="newClients"
-                  name="New Onboarded"
-                  fill="#10b981"
-                  radius={[4, 4, 0, 0]}
-                />
-                <Bar
-                  dataKey="inactive"
-                  name="Suspended / Cancelled"
-                  fill="#e11d48"
-                  radius={[4, 4, 0, 0]}
-                />
+                <Bar dataKey="total" name="Total clients" fill="#064E3B" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="newClients" name="New onboarded" fill="#10b981" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -536,7 +434,7 @@ export default function SuperAdminDashboardPage() {
               <h2 className="text-sm font-semibold text-zinc-950">
                 Recent Client Onboarding
               </h2>
-              <p className="text-xs text-zinc-500">Latest UK hospitality tenants</p>
+              <p className="text-xs text-zinc-500">Latest hospitality clients</p>
             </div>
             <Link
               href="/super-admin/clients"
@@ -560,7 +458,7 @@ export default function SuperAdminDashboardPage() {
                       {client.businessName}
                     </p>
                     <p className="text-[11px] text-zinc-500">
-                      {client.businessType} · {formatUKDate(client.createdAt)} ·{" "}
+                      {client.businessType} · {formatDate(client.createdAt)} ·{" "}
                       <span className="font-medium text-zinc-700">
                         {sub?.planNameSnapshot ?? "Unassigned"}
                       </span>
@@ -583,7 +481,7 @@ export default function SuperAdminDashboardPage() {
                 Recent Transactions
               </h2>
               <p className="text-xs text-zinc-500">
-                Demo ledger (live gateway disconnected)
+                Manual ledger (gateway not connected)
               </p>
             </div>
             <Link
@@ -615,7 +513,7 @@ export default function SuperAdminDashboardPage() {
                   </div>
                   <div className="text-right shrink-0">
                     <p className="text-[13px] font-semibold text-zinc-900 tabular-nums">
-                      {formatGBPExact(txn.amountGBP)}
+                      {formatINRExact(txn.amountINR)}
                     </p>
                     <SABadge variant={statusBadgeVariant(txn.status)}>
                       {txn.status}
@@ -663,7 +561,7 @@ export default function SuperAdminDashboardPage() {
                       {log.event}
                     </p>
                     <span className="text-[10px] text-zinc-400 shrink-0">
-                      {formatUKDateTime(log.timestamp)}
+                      {formatDateTime(log.timestamp)}
                     </span>
                   </div>
                   <p className="text-[11px] text-zinc-500 truncate mt-0.5">

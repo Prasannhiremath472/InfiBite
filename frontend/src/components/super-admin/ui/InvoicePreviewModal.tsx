@@ -4,7 +4,7 @@ import React from "react";
 import { Download, Printer, Send, CheckCircle2 } from "lucide-react";
 import { InvoiceRecord } from "@/super-admin/types";
 import { useSuperAdmin } from "@/super-admin/context/SuperAdminContext";
-import { formatGBPExact, formatUKDate } from "@/super-admin/utils/formatters";
+import { formatINRExact, formatDate } from "@/super-admin/utils/formatters";
 import {
   SABadge,
   SAButton,
@@ -16,6 +16,8 @@ interface InvoicePreviewModalProps {
   invoice: InvoiceRecord | null;
   onClose: () => void;
 }
+
+const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
   invoice,
@@ -34,28 +36,28 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
 <style>body{font-family:Inter,system-ui,sans-serif;padding:40px;color:#18181b;max-width:760px;margin:auto}table{width:100%;border-collapse:collapse;margin:24px 0}th,td{border-bottom:1px solid #e4e4e7;padding:10px 8px;text-align:left}th{font-size:11px;text-transform:uppercase;color:#71717a}.right{text-align:right}</style>
 </head>
 <body>
-<h1>${db.settings.legalEntity}</h1>
-<p>VAT Reg: ${db.settings.vatRegistrationNumber} · Demo Invoice Preview (Not a live Stripe charge)</p>
+<h1>${esc(db.settings.legalEntity)}</h1>
+<p>GSTIN: ${esc(db.settings.gstin || "—")}</p>
 <hr/>
 <h2>Invoice ${invoice.invoiceNumber}</h2>
-<p><strong>Billed To:</strong> ${client?.businessName ?? invoice.clientId} (${client?.billingContact ?? ""})<br/>
-<strong>Billing Period:</strong> ${invoice.billingPeriod}<br/>
-<strong>Issue Date:</strong> ${formatUKDate(invoice.issueDate)} · <strong>Due Date:</strong> ${formatUKDate(invoice.dueDate)}<br/>
+<p><strong>Billed To:</strong> ${esc(client?.businessName ?? invoice.clientId)} (${esc(client?.billingContact ?? "")})<br/>
+<strong>Billing Period:</strong> ${esc(invoice.billingPeriod)}<br/>
+<strong>Issue Date:</strong> ${formatDate(invoice.issueDate)} · <strong>Due Date:</strong> ${formatDate(invoice.dueDate)}<br/>
 <strong>Status:</strong> ${invoice.status}</p>
 <table>
-<thead><tr><th>Description</th><th class="right">Qty</th><th class="right">Unit (£)</th><th class="right">Total (£)</th></tr></thead>
+<thead><tr><th>Description</th><th class="right">Qty</th><th class="right">Unit (₹)</th><th class="right">Total (₹)</th></tr></thead>
 <tbody>
 ${invoice.lineItems
   .map(
     (li) =>
-      `<tr><td>${li.description}</td><td class="right">${li.quantity}</td><td class="right">${formatGBPExact(li.unitPriceGBP)}</td><td class="right">${formatGBPExact(li.totalGBP)}</td></tr>`
+      `<tr><td>${esc(li.description)}</td><td class="right">${li.quantity}</td><td class="right">${formatINRExact(li.unitPriceINR)}</td><td class="right">${formatINRExact(li.totalINR)}</td></tr>`
   )
   .join("")}
 </tbody>
 </table>
-<p class="right">Subtotal: ${formatGBPExact(invoice.subtotalGBP)}<br/>
-UK VAT (${Math.round(invoice.vatRate * 100)}%): ${formatGBPExact(invoice.vatGBP)}<br/>
-<strong>Total Due (GBP): ${formatGBPExact(invoice.totalGBP)}</strong></p>
+<p class="right">Subtotal: ${formatINRExact(invoice.subtotalINR)}<br/>
+GST (${Math.round(invoice.gstRate * 100)}%): ${formatINRExact(invoice.gstINR)}<br/>
+<strong>Total Due (INR): ${formatINRExact(invoice.totalINR)}</strong></p>
 </body></html>`;
     const blob = new Blob([html], { type: "text/html" });
     const url = URL.createObjectURL(blob);
@@ -66,7 +68,7 @@ UK VAT (${Math.round(invoice.vatRate * 100)}%): ${formatGBPExact(invoice.vatGBP)
     URL.revokeObjectURL(url);
     pushToast({
       title: `Downloaded ${invoice.invoiceNumber}`,
-      description: "Saved UK VAT invoice statement (HTML/print-ready).",
+      description: "Saved GST invoice statement (HTML/print-ready).",
       variant: "success",
     });
   };
@@ -76,7 +78,7 @@ UK VAT (${Math.round(invoice.vatRate * 100)}%): ${formatGBPExact(invoice.vatGBP)
       isOpen={Boolean(invoice)}
       onClose={onClose}
       title={`Invoice ${invoice.invoiceNumber}`}
-      description="UK VAT Tax Invoice Preview (Demo Billing Ledger)"
+      description="GST Tax Invoice Preview"
       maxWidth="2xl"
     >
       <div className="space-y-5">
@@ -93,7 +95,7 @@ UK VAT (${Math.round(invoice.vatRate * 100)}%): ${formatGBPExact(invoice.vatGBP)
                 </span>
               </div>
               <p className="text-xs text-zinc-500 mt-1">
-                VAT Reg: {db.settings.vatRegistrationNumber} · London, United Kingdom
+                GSTIN: {db.settings.gstin} · India
               </p>
               <p className="text-xs text-zinc-500">{db.settings.supportEmail}</p>
             </div>
@@ -107,10 +109,10 @@ UK VAT (${Math.round(invoice.vatRate * 100)}%): ${formatGBPExact(invoice.vatGBP)
                 </SABadge>
               </div>
               <p className="text-xs text-zinc-500 mt-1">
-                Issued: {formatUKDate(invoice.issueDate)}
+                Issued: {formatDate(invoice.issueDate)}
               </p>
               <p className="text-xs text-zinc-500">
-                Due: {formatUKDate(invoice.dueDate)}
+                Due: {formatDate(invoice.dueDate)}
               </p>
             </div>
           </div>
@@ -164,10 +166,10 @@ UK VAT (${Math.round(invoice.vatRate * 100)}%): ${formatGBPExact(invoice.vatGBP)
                       {item.quantity}
                     </td>
                     <td className="px-3 py-2.5 text-right tabular-nums text-zinc-600">
-                      {formatGBPExact(item.unitPriceGBP)}
+                      {formatINRExact(item.unitPriceINR)}
                     </td>
                     <td className="px-3 py-2.5 text-right tabular-nums font-medium text-zinc-900">
-                      {formatGBPExact(item.totalGBP)}
+                      {formatINRExact(item.totalINR)}
                     </td>
                   </tr>
                 ))}
@@ -180,21 +182,21 @@ UK VAT (${Math.round(invoice.vatRate * 100)}%): ${formatGBPExact(invoice.vatGBP)
             <div className="w-60 space-y-1.5 text-xs">
               <div className="flex justify-between text-zinc-600">
                 <span>Subtotal</span>
-                <span className="tabular-nums">{formatGBPExact(invoice.subtotalGBP)}</span>
+                <span className="tabular-nums">{formatINRExact(invoice.subtotalINR)}</span>
               </div>
               <div className="flex justify-between text-zinc-600">
-                <span>UK VAT ({Math.round(invoice.vatRate * 100)}%)</span>
-                <span className="tabular-nums">{formatGBPExact(invoice.vatGBP)}</span>
+                <span>GST ({Math.round(invoice.gstRate * 100)}%)</span>
+                <span className="tabular-nums">{formatINRExact(invoice.gstINR)}</span>
               </div>
               <div className="flex justify-between text-sm font-semibold text-zinc-950 pt-2 border-t border-zinc-200">
-                <span>Total (GBP)</span>
-                <span className="tabular-nums">{formatGBPExact(invoice.totalGBP)}</span>
+                <span>Total (INR)</span>
+                <span className="tabular-nums">{formatINRExact(invoice.totalINR)}</span>
               </div>
             </div>
           </div>
 
           <div className="text-[11px] text-zinc-500 bg-white border border-zinc-200 rounded px-3 py-2">
-            Prototype Notice: Live payment gateway processing (Stripe / GoCardless) is not connected. Manual payment marking updates local demo ledger state only.
+            Payments are recorded manually: no payment gateway is connected. Use “Mark paid” only after you have confirmed the money in your bank or UPI account.
           </div>
         </div>
 
@@ -233,7 +235,7 @@ UK VAT (${Math.round(invoice.vatRate * 100)}%): ${formatGBPExact(invoice.vatGBP)
                 variant="primary"
                 size="sm"
                 onClick={() => {
-                  markInvoicePaid(invoice.id, "Manual Recording");
+                  markInvoicePaid(invoice.id, "Bank Transfer");
                   onClose();
                 }}
               >

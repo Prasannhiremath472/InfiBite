@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { emailSchema, idSchema, text, urlOrPath } from './common.js';
+import { idSchema, indianMobile, optionalEmail, text, urlOrPath } from './common.js';
 
 export const slugParams = z.object({
   slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(80),
@@ -21,8 +21,8 @@ export const eventBody = z.discriminatedUnion('type', [
 
 export const enrollBody = z.object({
   name: text(120),
-  email: emailSchema,
-  phone: z.string().trim().max(40).regex(/^[0-9+()\-\s]*$/).optional(),
+  phone: indianMobile,
+  email: optionalEmail,
 }).strict();
 
 export const feedbackBody = z.object({

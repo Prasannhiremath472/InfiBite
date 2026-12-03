@@ -38,7 +38,8 @@ export default function MembersPage() {
   const filteredMembers = activeVenueMembers.filter((m) => {
     const matchesSearch =
       m.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      m.email.toLowerCase().includes(searchQuery.toLowerCase());
+      (m.email ?? "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (m.phone ?? "").includes(searchQuery.trim());
     const matchesStatus =
       statusFilter === "all" || m.status.toLowerCase() === statusFilter.toLowerCase();
     return matchesSearch && matchesStatus;
@@ -67,7 +68,7 @@ export default function MembersPage() {
           <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search by member name or email..."
+            placeholder="Search by name, mobile or email..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-9 pr-3 py-1.5 text-xs bg-zinc-50 border border-zinc-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#064E3B]/20"
@@ -122,7 +123,7 @@ export default function MembersPage() {
                       <div>
                         <p className="font-bold text-zinc-900">{member.name}</p>
                         <p className="text-[11px] text-zinc-400">
-                          {member.email}
+                          {member.phone || member.email}
                         </p>
                       </div>
                     </div>
@@ -257,9 +258,15 @@ export default function MembersPage() {
                 Member Information
               </h4>
               <div className="flex justify-between py-1">
+                <span className="text-zinc-500">Mobile:</span>
+                <span className="font-semibold text-zinc-800">
+                  {selectedMember.phone || "—"}
+                </span>
+              </div>
+              <div className="flex justify-between py-1">
                 <span className="text-zinc-500">Email Address:</span>
                 <span className="font-semibold text-zinc-800">
-                  {selectedMember.email}
+                  {selectedMember.email || "—"}
                 </span>
               </div>
               <div className="flex justify-between py-1">

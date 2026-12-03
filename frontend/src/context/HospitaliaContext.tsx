@@ -1,7 +1,8 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useRealPathname } from "@/lib/useRealPathname";
 import {
   Venue,
   MenuCategory,
@@ -108,7 +109,7 @@ function messageOf(err: unknown): string {
 }
 
 export function HospitaliaProvider({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname() ?? "";
+  const pathname = useRealPathname();
   const router = useRouter();
 
   const mode: Mode = pathname.startsWith("/admin") ? "admin" : pathname.startsWith("/v/") ? "guest" : "none";

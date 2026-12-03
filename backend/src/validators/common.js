@@ -44,3 +44,13 @@ export const boolQuery = z
 /** Require at least one key in a PATCH body. */
 export const nonEmptyPatch = (schema) =>
   schema.refine((v) => Object.keys(v).length > 0, { message: 'Provide at least one field to update' });
+
+/** A 10-digit Indian mobile number; accepts spaces, dashes, +91 and a leading 0, and returns the bare 10 digits. */
+export const indianMobile = z
+  .string()
+  .trim()
+  .transform((v) => v.replace(/[\s()-]/g, '').replace(/^(\+?91|0)(?=\d{10}$)/, ''))
+  .refine((v) => /^[6-9]\d{9}$/.test(v), 'Enter a valid 10-digit mobile number');
+
+/** Optional email that treats an empty string as "not provided". */
+export const optionalEmail = z.union([emailSchema, z.literal('')]).optional().transform((v) => (v ? v : undefined));

@@ -4,7 +4,7 @@ import React, { Suspense } from "react";
 // static shell by the host's rewrite rule (see public/.htaccess); the venue itself is loaded
 // from the API in the browser, so no rebuild is needed when a new venue is created.
 export function generateStaticParams() {
-  return [{ venueSlug: "sunanda-canteen" }, { venueSlug: "the-oak-and-ember" }];
+  return [{ venueSlug: "sunanda-canteen" }];
 }
 
 export default function VenueLayout({ children }: { children: React.ReactNode }) {

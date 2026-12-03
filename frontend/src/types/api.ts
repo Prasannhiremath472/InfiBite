@@ -83,7 +83,8 @@ export interface PublicMenu {
 export interface GuestEnrollment {
   id: string;
   name: string;
-  email: string;
+  email?: string;
+  phone?: string;
   currentStamps: number;
   targetStamps: number;
   welcomeMessage?: string;

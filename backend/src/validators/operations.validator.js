@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { emailSchema, idParams, idSchema, nonEmptyPatch, optionalText, text } from './common.js';
+import { emailSchema, idParams, idSchema, indianMobile, nonEmptyPatch, optionalEmail, optionalText, text } from './common.js';
 
 const pagination = {
   page: z.coerce.number().int().min(1).default(1),
@@ -39,7 +39,6 @@ export const updatePlaqueBody = nonEmptyPatch(z.object({
 // ---- members ----
 export const memberParams = idParams('venueId', 'memberId');
 
-const phone = z.string().trim().max(40).regex(/^[0-9+()\-\s]*$/, 'Invalid phone number');
 
 export const listMembersQuery = z.object({
   ...pagination,
@@ -51,14 +50,14 @@ export const listMembersQuery = z.object({
 
 export const createMemberBody = z.object({
   name: text(120),
-  email: emailSchema,
-  phone: phone.optional(),
+  phone: indianMobile,
+  email: optionalEmail,
 }).strict();
 
 export const updateMemberBody = nonEmptyPatch(z.object({
   name: text(120).optional(),
-  email: emailSchema.optional(),
-  phone: phone.optional(),
+  email: optionalEmail,
+  phone: indianMobile.optional(),
   status: z.enum(['Active', 'Inactive', 'VIP']).optional(),
   appleWalletAdded: z.boolean().optional(),
 }).strict());

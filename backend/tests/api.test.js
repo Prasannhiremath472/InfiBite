@@ -377,18 +377,38 @@ describe('order history filters', () => {
 });
 
 describe('loyalty', () => {
-  it('enrols a guest with a free first stamp and blocks duplicates', async () => {
+  it('enrols a guest by mobile number with a free first stamp and blocks duplicates', async () => {
     const path = `/public/venues/${ctx.venue.slug}/members`;
-    const res = await api('POST', path, { body: { name: 'Asha', email: 'Asha@Example.com' } });
+    const res = await api('POST', path, { body: { name: 'Asha', phone: '98765 43210' } });
     assert.equal(res.status, 201);
     assert.equal(res.body.data.currentStamps, 1);
     assert.equal(res.body.data.targetStamps, 3);
-    assert.equal(res.body.data.email, 'asha@example.com');
-    assert.equal(res.body.data.phone, undefined);
-    const dup = await api('POST', path, { body: { name: 'Asha', email: 'asha@example.com' } });
+    assert.equal(res.body.data.phone, '9876543210');
+    const dup = await api('POST', path, { body: { name: 'Asha', phone: '+91 9876543210' } });
+    assert.equal(dup.status, 409);
+    assert.equal(dup.body.errorCode, 'PHONE_ALREADY_ENROLLED');
+    ctx.member = res.body.data;
+  });
+
+  it('rejects a mobile number that is not a valid Indian number', async () => {
+    const path = `/public/venues/${ctx.venue.slug}/members`;
+    for (const phone of ['12345', '5876543210', 'abcdefghij', '']) {
+      const res = await api('POST', path, { body: { name: 'Bad', phone } });
+      assert.equal(res.status, 422, phone);
+    }
+    assert.equal((await api('POST', path, { body: { name: 'NoPhone', email: 'nophone@example.com' } })).status, 422);
+  });
+
+  it('keeps email optional but unique when given', async () => {
+    const path = `/public/venues/${ctx.venue.slug}/members`;
+    const first = await api('POST', path, { body: { name: 'Ravi', phone: '9123456780', email: 'Ravi@Example.com' } });
+    assert.equal(first.status, 201);
+    assert.equal(first.body.data.email, 'ravi@example.com');
+    const dup = await api('POST', path, { body: { name: 'Ravi 2', phone: '9123456781', email: 'ravi@example.com' } });
     assert.equal(dup.status, 409);
     assert.equal(dup.body.errorCode, 'EMAIL_ALREADY_ENROLLED');
-    ctx.member = res.body.data;
+    const blank = await api('POST', path, { body: { name: 'Blank', phone: '9123456782', email: '' } });
+    assert.equal(blank.status, 201);
   });
 
   it('awards a reward and resets the card at the target', async () => {
@@ -403,7 +423,7 @@ describe('loyalty', () => {
 
   it('never loses a stamp under concurrent requests', async () => {
     await api('PATCH', `/venues/${ctx.venue.id}`, { token: ctx.ownerToken, body: { loyaltyProgram: { targetStamps: 50 } } });
-    const reg = await api('POST', `/public/venues/${ctx.venue.slug}/members`, { body: { name: 'Race', email: 'race@example.com' } });
+    const reg = await api('POST', `/public/venues/${ctx.venue.slug}/members`, { body: { name: 'Race', phone: '9000000001' } });
     const id = reg.body.data.id;
     // Existing card keeps its original target (3), so use a fresh member after raising the target
     await Promise.all(Array.from({ length: 8 }, () => api('POST', `/venues/${ctx.venue.id}/members/${id}/stamps`, { token: ctx.staffToken })));
@@ -447,7 +467,7 @@ describe('plaques, analytics & reports', () => {
     assert.equal(s.body.data.menuViews, 1);
     assert.equal(s.body.data.reviewClicks, 1);
     assert.deepEqual(s.body.data.qrVsNfc, { qr: 2, nfc: 1 });
-    assert.equal(s.body.data.loyaltySignups, 2);
+    assert.equal(s.body.data.loyaltySignups, 4);
     assert.equal(s.body.data.feedbackReceived, 1);
 
     const week = await api('GET', `/venues/${ctx.venue.id}/analytics/summary?period=last7Days`, { token: t });
@@ -466,7 +486,7 @@ describe('plaques, analytics & reports', () => {
   });
 
   it('neutralises spreadsheet formulas in CSV exports', async () => {
-    await api('POST', `/public/venues/${ctx.venue.slug}/members`, { body: { name: '=HYPERLINK("http://evil")', email: 'evil@example.com' } });
+    await api('POST', `/public/venues/${ctx.venue.slug}/members`, { body: { name: '=HYPERLINK("http://evil")', phone: '9000000002' } });
     const res = await api('GET', `/venues/${ctx.venue.id}/reports/members`, { token: ctx.managerToken, raw: true });
     assert.equal(res.status, 200);
     assert.match(res.headers.get('content-type'), /text\/csv/);

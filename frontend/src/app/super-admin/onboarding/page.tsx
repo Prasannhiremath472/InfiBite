@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { FileClock, Plus, Trash2 } from "lucide-react";
 import { useSuperAdmin } from "@/super-admin/context/SuperAdminContext";
 import { OnboardingDraft } from "@/super-admin/types";
-import { formatUKDateTime } from "@/super-admin/utils/formatters";
+import { formatDateTime } from "@/super-admin/utils/formatters";
 import { OnboardingWizard } from "@/components/super-admin/onboarding/OnboardingWizard";
 import {
   SABadge,
@@ -22,7 +22,7 @@ export default function OnboardingPage() {
     <div className="space-y-6">
       <SAPageHeader
         title="Client Onboarding"
-        description="Provision new UK hospitality businesses, primary administrators, venues, plans, and feature flags."
+        description="Provision new hospitality businesses, primary administrators, venues, plans, and feature flags."
         badge={<SABadge variant="emerald">6-Step Wizard</SABadge>}
         actions={
           <SAButton
@@ -59,7 +59,7 @@ export default function OnboardingPage() {
                     {d.business.businessName || "Untitled Hospitality Client"}
                   </p>
                   <p className="text-[11px] text-zinc-500">
-                    Step {d.step} of 6 · Saved {formatUKDateTime(d.savedAt)}
+                    Step {d.step} of 6 · Saved {formatDateTime(d.savedAt)}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">

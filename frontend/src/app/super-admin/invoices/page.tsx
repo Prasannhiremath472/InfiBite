@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { useSuperAdmin } from "@/super-admin/context/SuperAdminContext";
 import { InvoiceRecord } from "@/super-admin/types";
-import { formatGBPExact, formatUKDate } from "@/super-admin/utils/formatters";
+import { formatINRExact, formatDate } from "@/super-admin/utils/formatters";
 import { SADataTable } from "@/components/super-admin/ui/DataTable";
 import {
   SABadge,
@@ -46,8 +46,8 @@ export default function InvoicesPage() {
   );
   const [newForm, setNewForm] = useState({
     clientId: db.clients[0]?.id ?? "",
-    description: "Custom NFC Plaque Hardware Batch (20 Units)",
-    subtotalGBP: 180,
+    description: "",
+    subtotalINR: 0,
     dueDays: 14,
   });
 
@@ -100,7 +100,7 @@ export default function InvoicesPage() {
       header: "Issue Date",
       cell: ({ row }) => (
         <span className="text-xs tabular-nums">
-          {formatUKDate(row.original.issueDate)}
+          {formatDate(row.original.issueDate)}
         </span>
       ),
     },
@@ -109,34 +109,34 @@ export default function InvoicesPage() {
       header: "Due Date",
       cell: ({ row }) => (
         <span className="text-xs tabular-nums">
-          {formatUKDate(row.original.dueDate)}
+          {formatDate(row.original.dueDate)}
         </span>
       ),
     },
     {
-      accessorKey: "subtotalGBP",
+      accessorKey: "subtotalINR",
       header: "Subtotal",
       cell: ({ row }) => (
         <span className="tabular-nums">
-          {formatGBPExact(row.original.subtotalGBP)}
+          {formatINRExact(row.original.subtotalINR)}
         </span>
       ),
     },
     {
-      accessorKey: "vatGBP",
-      header: "VAT (20%)",
+      accessorKey: "gstINR",
+      header: "GST",
       cell: ({ row }) => (
         <span className="tabular-nums text-zinc-500">
-          {formatGBPExact(row.original.vatGBP)}
+          {formatINRExact(row.original.gstINR)}
         </span>
       ),
     },
     {
-      accessorKey: "totalGBP",
+      accessorKey: "totalINR",
       header: "Total",
       cell: ({ row }) => (
         <span className="font-semibold tabular-nums text-zinc-950">
-          {formatGBPExact(row.original.totalGBP)}
+          {formatINRExact(row.original.totalINR)}
         </span>
       ),
     },
@@ -180,7 +180,7 @@ export default function InvoicesPage() {
               variant="ghost"
               size="xs"
               onClick={() =>
-                markInvoicePaid(row.original.id, "Manual Recording")
+                markInvoicePaid(row.original.id, "Bank Transfer")
               }
               title="Mark as Paid (Manual)"
             >
@@ -196,7 +196,7 @@ export default function InvoicesPage() {
     <div className="space-y-5">
       <SAPageHeader
         title="Invoices"
-        description="UK VAT invoice registry, statement downloads, and manual payment reconciliation."
+        description="GST invoice registry, statement downloads, and manual payment reconciliation."
         badge={<SABadge variant="neutral">{db.invoices.length} Invoices</SABadge>}
         actions={
           <SAButton
@@ -254,7 +254,7 @@ export default function InvoicesPage() {
       <SAModal
         isOpen={newOpen}
         onClose={() => setNewOpen(false)}
-        title="Create Manual UK VAT Invoice"
+        title="Create Manual GST Invoice"
         maxWidth="md"
       >
         <form
@@ -293,17 +293,17 @@ export default function InvoicesPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block font-medium mb-1">
-                Subtotal (£ excl. VAT) *
+                Subtotal (₹ excl. GST) *
               </label>
               <SAInput
                 type="number"
                 min={1}
                 step="0.01"
-                value={newForm.subtotalGBP}
+                value={newForm.subtotalINR}
                 onChange={(e) =>
                   setNewForm({
                     ...newForm,
-                    subtotalGBP: Number(e.target.value) || 0,
+                    subtotalINR: Number(e.target.value) || 0,
                   })
                 }
               />
@@ -324,10 +324,10 @@ export default function InvoicesPage() {
             </div>
           </div>
           <p className="text-[11px] text-zinc-500 bg-zinc-50 border border-zinc-200 rounded p-2">
-            Total incl. {db.settings.defaultVatRate}% UK VAT:{" "}
+            Total incl. {db.settings.defaultGstRate}% GST:{" "}
             <strong>
-              {formatGBPExact(
-                newForm.subtotalGBP * (1 + db.settings.defaultVatRate / 100)
+              {formatINRExact(
+                newForm.subtotalINR * (1 + db.settings.defaultGstRate / 100)
               )}
             </strong>
           </p>

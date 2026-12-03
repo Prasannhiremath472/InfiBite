@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useSuperAdmin } from "@/super-admin/context/SuperAdminContext";
 import { ClientBusinessType, VenueRecord } from "@/super-admin/types";
-import { formatUKDate, slugify } from "@/super-admin/utils/formatters";
+import { formatDate, slugify } from "@/super-admin/utils/formatters";
 import { SADataTable } from "@/components/super-admin/ui/DataTable";
 import {
   SABadge,
@@ -53,9 +53,9 @@ export default function VenuesPage() {
     venueType: "Restaurant" as ClientBusinessType,
     slug: "",
     address: "",
-    city: "London",
+    city: "Pune",
     postcode: "",
-    phone: "+44 20 7946 0000",
+    phone: "+91 20 2567 0000",
     email: "",
   });
 
@@ -158,7 +158,7 @@ export default function VenuesPage() {
       header: "Created",
       cell: ({ row }) => (
         <span className="text-xs text-zinc-500 tabular-nums">
-          {formatUKDate(row.original.createdAt)}
+          {formatDate(row.original.createdAt)}
         </span>
       ),
     },
@@ -201,7 +201,7 @@ export default function VenuesPage() {
     <div className="space-y-5">
       <SAPageHeader
         title="Venues"
-        description="Global directory of hospitality venues across all UK client tenants."
+        description="Global directory of hospitality venues across all client accounts."
         badge={<SABadge variant="neutral">{db.venues.length} Venues</SABadge>}
         actions={
           <SAButton
@@ -222,7 +222,7 @@ export default function VenuesPage() {
             <SAInput
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search venues, cities, postcodes, or businesses..."
+              placeholder="Search venues, cities, PIN codes, or businesses..."
               className="pl-8"
             />
           </div>
@@ -367,7 +367,7 @@ export default function VenuesPage() {
               />
             </div>
             <div>
-              <label className="block font-medium mb-1">Postcode *</label>
+              <label className="block font-medium mb-1">PIN code *</label>
               <SAInput
                 required
                 value={newForm.postcode}
@@ -466,7 +466,7 @@ export default function VenuesPage() {
                 />
               </div>
               <div>
-                <label className="block font-medium mb-1">Postcode</label>
+                <label className="block font-medium mb-1">PIN code</label>
                 <SAInput
                   value={editingVenue.postcode}
                   onChange={(e) =>
@@ -509,25 +509,25 @@ export default function VenuesPage() {
               <div className="p-3 rounded-lg bg-zinc-50 border border-zinc-200">
                 <p className="text-zinc-500">QR Scans</p>
                 <p className="text-base font-semibold text-zinc-950 tabular-nums mt-0.5">
-                  {selectedVenue.qrScans.toLocaleString("en-GB")}
+                  {selectedVenue.qrScans.toLocaleString("en-IN")}
                 </p>
               </div>
               <div className="p-3 rounded-lg bg-zinc-50 border border-zinc-200">
                 <p className="text-zinc-500">NFC Taps</p>
                 <p className="text-base font-semibold text-zinc-950 tabular-nums mt-0.5">
-                  {selectedVenue.nfcTaps.toLocaleString("en-GB")}
+                  {selectedVenue.nfcTaps.toLocaleString("en-IN")}
                 </p>
               </div>
               <div className="p-3 rounded-lg bg-zinc-50 border border-zinc-200">
                 <p className="text-zinc-500">Guest Sessions</p>
                 <p className="text-base font-semibold text-zinc-950 tabular-nums mt-0.5">
-                  {selectedVenue.guestSessions.toLocaleString("en-GB")}
+                  {selectedVenue.guestSessions.toLocaleString("en-IN")}
                 </p>
               </div>
               <div className="p-3 rounded-lg bg-zinc-50 border border-zinc-200">
                 <p className="text-zinc-500">Loyalty Signups</p>
                 <p className="text-base font-semibold text-zinc-950 tabular-nums mt-0.5">
-                  {selectedVenue.loyaltySignups.toLocaleString("en-GB")}
+                  {selectedVenue.loyaltySignups.toLocaleString("en-IN")}
                 </p>
               </div>
             </div>

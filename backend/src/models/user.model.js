@@ -6,6 +6,9 @@ export function mapUser(row) {
   return {
     id: row.id,
     organizationId: row.organization_id,
+    orgStatus: row.org_status,
+    phone: row.phone ?? '',
+    designation: row.designation ?? '',
     name: row.name,
     email: row.email,
     passwordHash: row.password_hash,

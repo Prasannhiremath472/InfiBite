@@ -12,6 +12,7 @@ import { toGuestEnrollment } from '../models/member.model.js';
 import * as memberService from './member.service.js';
 import * as feedbackService from './feedback.service.js';
 import * as billService from './bill.service.js';
+import * as authRepo from '../repositories/auth.repository.js';
 
 const ESTIMATED_MINUTES = 30;
 const MAX_OPEN_CALLS_PER_TABLE = 3;
@@ -20,6 +21,8 @@ const MAX_OPEN_CALLS_PER_TABLE = 3;
 async function loadPublicVenue(slug) {
   const venue = await venueRepo.findBySlug(slug);
   if (!venue || venue.status === 'Draft') throw ApiError.notFound('Venue not found', 'VENUE_NOT_FOUND');
+  const org = await authRepo.findOrganization(venue.organizationId);
+  if (!org || org.status !== 'active') venue.status = 'Suspended'; // visible but not accepting orders
   return venue;
 }
 

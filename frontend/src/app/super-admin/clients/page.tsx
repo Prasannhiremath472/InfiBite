@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useSuperAdmin } from "@/super-admin/context/SuperAdminContext";
 import { Client, ClientBusinessType } from "@/super-admin/types";
-import { formatGBPExact, formatUKDate } from "@/super-admin/utils/formatters";
+import { formatINRExact, formatDate } from "@/super-admin/utils/formatters";
 import { SADataTable } from "@/components/super-admin/ui/DataTable";
 import {
   SABadge,
@@ -81,7 +81,7 @@ export default function ClientsPage() {
           venueCount,
           planName: sub?.planNameSnapshot ?? "No Plan",
           planId: sub?.planId ?? "",
-          monthlyFee: sub?.effectiveMonthlyGBP ?? 0,
+          monthlyFee: sub?.effectiveMonthlyINR ?? 0,
           subscriptionId: sub?.id,
         };
       })
@@ -157,10 +157,10 @@ export default function ClientsPage() {
     },
     {
       accessorKey: "monthlyFee",
-      header: "Monthly (£)",
+      header: "Monthly (₹)",
       cell: ({ row }) => (
         <span className="font-semibold tabular-nums text-zinc-900">
-          {formatGBPExact(row.original.monthlyFee)}
+          {formatINRExact(row.original.monthlyFee)}
         </span>
       ),
     },
@@ -178,7 +178,7 @@ export default function ClientsPage() {
       header: "Registered",
       cell: ({ row }) => (
         <span className="text-xs text-zinc-500 tabular-nums">
-          {formatUKDate(row.original.createdAt)}
+          {formatDate(row.original.createdAt)}
         </span>
       ),
     },
@@ -257,13 +257,13 @@ export default function ClientsPage() {
               </button>
             )}
             <button
-              title="Delete / Archive Account"
+              title="Delete account"
               onClick={() => {
                 if (!can("clients:delete")) {
                   pushToast({
                     title: "Super Owner required",
                     description:
-                      "Only Super Owner can delete or archive client tenants.",
+                      "Only a Super Owner can delete client accounts.",
                     variant: "error",
                   });
                   return;
@@ -285,7 +285,7 @@ export default function ClientsPage() {
     <div className="space-y-5">
       <SAPageHeader
         title="All Clients"
-        description="Manage UK hospitality tenants, subscriptions, venues, and account lifecycles."
+        description="Manage hospitality clients, subscriptions, venues, and account lifecycles."
         badge={<SABadge variant="neutral">{db.clients.length} Tenants</SABadge>}
         actions={
           <Link href="/super-admin/onboarding">
@@ -499,7 +499,7 @@ export default function ClientsPage() {
           <SAInput
             value={suspendReason}
             onChange={(e) => setSuspendReason(e.target.value)}
-            placeholder="e.g. Overdue UK VAT invoice or requested pause"
+            placeholder="e.g. Overdue GST invoice or requested pause"
           />
         </div>
       </SAConfirmDialog>
@@ -510,18 +510,19 @@ export default function ClientsPage() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={() => {
           if (!deleteTarget) return;
-          const res = deleteClient(deleteTarget.id, permanentDelete);
-          if (!res.ok && res.error) {
+          if (!permanentDelete) {
             pushToast({
-              title: "Retention Safeguard Blocked Purge",
-              description: res.error,
-              variant: "error",
+              title: "Nothing was deleted",
+              description: "Tick the box to confirm the permanent deletion, or use Suspend to keep the data.",
+              variant: "warning",
             });
+            return;
           }
+          void deleteClient(deleteTarget.id);
         }}
-        title={`Archive or Delete ${deleteTarget?.businessName ?? ""}?`}
-        message={`HOSPITALIA enforces a ${db.settings.deletedClientRetentionDays}-day retention safeguard. Archiving cancels the subscription and locks data for recovery; permanent purge requires zero unpaid invoices.`}
-        confirmLabel={permanentDelete ? "Permanently Purge" : "Archive with Retention"}
+        title={`Permanently delete ${deleteTarget?.businessName ?? ""}?`}
+        message="This erases the client and all of its venues, menus, orders, bills, staff accounts and its subscription. It cannot be undone. To stop a client without losing data, use Suspend instead."
+        confirmLabel="Delete permanently"
         danger
       >
         <label className="flex items-center gap-2 text-xs text-zinc-700 bg-zinc-50 border border-zinc-200 rounded-md p-2.5 cursor-pointer">
@@ -531,7 +532,7 @@ export default function ClientsPage() {
             onChange={(e) => setPermanentDelete(e.target.checked)}
           />
           <span>
-            Bypass {db.settings.deletedClientRetentionDays}-day archive and permanently purge tenant records
+            I understand this permanently erases all of this client&apos;s data
           </span>
         </label>
       </SAConfirmDialog>

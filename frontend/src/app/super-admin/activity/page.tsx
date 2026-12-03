@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { Search, Activity } from "lucide-react";
 import { useSuperAdmin } from "@/super-admin/context/SuperAdminContext";
-import { formatUKDateTime } from "@/super-admin/utils/formatters";
+import { formatDateTime } from "@/super-admin/utils/formatters";
 import {
   SABadge,
   SACard,
@@ -118,12 +118,12 @@ export default function ActivityMonitoringPage() {
                   <span className="font-mono">
                     {item.entityType}/{item.entityId}
                   </span>{" "}
-                  · IP: {item.ipPlaceholder}
+                  · IP: {item.ipAddress}
                 </p>
               </div>
             </div>
             <span className="text-xs text-zinc-500 tabular-nums shrink-0">
-              {formatUKDateTime(item.timestamp)}
+              {formatDateTime(item.timestamp)}
             </span>
           </div>
         ))}

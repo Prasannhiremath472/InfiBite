@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Plus, Shield, CheckCircle2 } from "lucide-react";
 import { useSuperAdmin } from "@/super-admin/context/SuperAdminContext";
 import { SuperAdminRole } from "@/super-admin/types";
-import { formatUKDateTime } from "@/super-admin/utils/formatters";
+import { formatDateTime } from "@/super-admin/utils/formatters";
 import { getRoleBadgeTone } from "@/super-admin/utils/permissions";
 import {
   SABadge,
@@ -25,7 +25,6 @@ export default function SuperAdminUsersPage() {
     can,
     addSuperAdminUser,
     updateSuperAdminUser,
-    signInAsRole,
     pushToast,
   } = useSuperAdmin();
 
@@ -133,7 +132,7 @@ export default function SuperAdminUsersPage() {
                       )}
                     </td>
                     <td className="px-4 py-3 text-zinc-500">
-                      {formatUKDateTime(u.lastActiveAt)}
+                      {formatDateTime(u.lastActiveAt)}
                     </td>
                     <td className="px-4 py-3">
                       <SABadge variant={statusBadgeVariant(u.status)} dot>
@@ -141,27 +140,18 @@ export default function SuperAdminUsersPage() {
                       </SABadge>
                     </td>
                     <td className="px-4 py-3 flex items-center gap-1.5">
-                      {!isSelf && u.status === "Active" && (
-                        <SAButton
-                          variant="outline"
-                          size="xs"
-                          onClick={() => signInAsRole(u.role)}
-                        >
-                          Impersonate Role
-                        </SAButton>
-                      )}
-                      {u.role !== "Super Owner" && can("system:users") && (
+                      {u.role !== "Super Owner" && u.status !== "Invited" && !isSelf && can("system:users") && (
                         <SAButton
                           variant="ghost"
                           size="xs"
                           onClick={() =>
                             updateSuperAdminUser(u.id, {
                               status:
-                                u.status === "Active" ? "Suspended" : "Active",
+                                u.status === "Active" ? "Deactivated" : "Active",
                             })
                           }
                         >
-                          {u.status === "Active" ? "Suspend" : "Activate"}
+                          {u.status === "Active" ? "Deactivate" : "Activate"}
                         </SAButton>
                       )}
                     </td>
@@ -183,10 +173,7 @@ export default function SuperAdminUsersPage() {
           className="space-y-3 text-xs"
           onSubmit={(e) => {
             e.preventDefault();
-            addSuperAdminUser({
-              ...form,
-              status: "Active",
-            });
+            addSuperAdminUser(form);
             setAddOpen(false);
           }}
         >
@@ -206,7 +193,7 @@ export default function SuperAdminUsersPage() {
               type="email"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              placeholder="james@hospitalia.co.uk"
+              placeholder="name@company.in"
             />
           </div>
           <div>

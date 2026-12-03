@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
+import { pathSegment, useRealPathname } from "@/lib/useRealPathname";
 import confetti from "canvas-confetti";
 import {
   UtensilsCrossed,
@@ -71,12 +72,12 @@ export default function GuestVenuePage() {
     setLanguage,
   } = useHospitalia();
 
-  const venueSlug = params.venueSlug as string;
+  const venueSlug = pathSegment(useRealPathname(), 1) || (params.venueSlug as string);
   const tableParam = searchParams.get("table");
   const spotParam = searchParams.get("spot");
   const plaqueCode = searchParams.get("plaque");
 
-  // Primary venue: strictly Sunanda Canteen
+  // The venue named in the URL (the guest app serves any venue, not just one)
   const currentVenue =
     venues.find((v) => v.slug === venueSlug) || venues[0];
 
@@ -112,11 +113,11 @@ export default function GuestVenuePage() {
 
   // Rewards registration form state
   const [guestName, setGuestName] = useState("");
-  const [guestEmail, setGuestEmail] = useState("");
+  const [guestPhone, setGuestPhone] = useState("");
   const [registeredMember, setRegisteredMember] = useState<{
     id: string;
     name: string;
-    email: string;
+    email?: string;
     currentStamps: number;
     targetStamps: number;
   } | null>(null);
@@ -352,22 +353,35 @@ export default function GuestVenuePage() {
   // Handle loyalty enrollment
   const handleEnrollLoyalty = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!guestName.trim() || !guestEmail.trim() || isSubmitting) return;
+    if (isSubmitting) return;
     setActionError(null);
+    const digits = guestPhone.replace(/[\s()-]/g, "").replace(/^(\+?91|0)(?=\d{10}$)/, "");
+    if (!guestName.trim()) {
+      setActionError(language === "mr" ? "कृपया तुमचे नाव लिहा." : "Please enter your name.");
+      return;
+    }
+    if (!/^[6-9]\d{9}$/.test(digits)) {
+      setActionError(
+        language === "mr"
+          ? "कृपया १० अंकी वैध मोबाईल नंबर लिहा (उदा. 9876543210)."
+          : "Please enter a valid 10-digit mobile number (for example 9876543210)."
+      );
+      return;
+    }
     setIsSubmitting(true);
 
     let newMember: Awaited<ReturnType<typeof guestApi.enrollMember>>;
     try {
       newMember = await guestApi.enrollMember(currentVenue.slug, {
         name: guestName.trim(),
-        email: guestEmail.trim(),
+        phone: digits,
       });
     } catch (err) {
       setActionError(
-        err instanceof ApiRequestError && err.errorCode === "EMAIL_ALREADY_ENROLLED"
+        err instanceof ApiRequestError && err.errorCode === "PHONE_ALREADY_ENROLLED"
           ? language === "mr"
-            ? "हा ईमेल आधीच नोंदणीकृत आहे. काउंटरवर तुमचा ईमेल दाखवा."
-            : "This email is already enrolled. Show your email at the counter to collect stamps."
+            ? "हा मोबाईल नंबर आधीच नोंदणीकृत आहे. स्टॅम्प मिळवण्यासाठी काउंटरवर तुमचा नंबर सांगा."
+            : "This mobile number is already enrolled. Tell the counter your number to collect stamps."
           : failureMessage(err)
       );
       setIsSubmitting(false);
@@ -428,18 +442,37 @@ export default function GuestVenuePage() {
     ? `${language === "mr" ? "कोड" : "Plaque"} ${plaqueCode}`
     : null;
 
-  // STRICTLY SUNANDA CANTEEN ONLY (NO WILLOW)
   const venueDisplayName =
-    language === "mr" ? "सुनंदा कॅन्टीन" : "Sunanda Canteen";
+    (language === "mr" ? currentVenue?.nameMr : "") || currentVenue?.name || "";
   const venueDisplayTagline =
-    language === "mr"
-      ? "घरगुती चव आणि ताजे रुचकर जेवण"
-      : "Authentic Homely Canteen & Fresh Maharashtrian Meals";
+    (language === "mr" ? currentVenue?.taglineMr : "") || currentVenue?.tagline || "";
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-zinc-900 flex flex-col items-center justify-start antialiased selection:bg-[#C85A2A] selection:text-white font-sans">
       {/* Centered Mobile Wrapper */}
       <div className="w-full max-w-md min-h-screen bg-white shadow-2xl flex flex-col justify-between border-x border-[#EAD8CA]/70 relative">
+        {/* Payment received: the table has been cleared (visible on every screen) */}
+        {session && session.orders.length === 0 && session.justPaid && dismissedPaid !== session.justPaid.billNumber && (
+          <div role="status" className="bg-emerald-600 text-white px-4 py-2.5 text-xs flex items-start justify-between gap-3 shadow-md sticky top-0 z-50">
+            <div>
+              <p className="font-bold text-[12px] leading-tight">
+                {language === "mr" ? "पेमेंट मिळाले, धन्यवाद! 🙏" : "Payment received, thank you! 🙏"}
+              </p>
+              <p className="text-[11px] text-emerald-50 mt-0.5">
+                {language === "mr" ? "बिल" : "Bill"} {session.justPaid.billNumber} • ₹{session.justPaid.total}/- •{" "}
+                {language === "mr" ? "पुन्हा भेट द्या." : "Please visit again."}
+              </p>
+            </div>
+            <button
+              onClick={() => setDismissedPaid(session.justPaid!.billNumber)}
+              aria-label={language === "mr" ? "बंद करा" : "Dismiss"}
+              className="shrink-0 p-1 rounded-lg hover:bg-emerald-500"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
         {/* Active Staff Alert Banner */}
         {staffAlertActive && (
           <div className="bg-[#C85A2A] text-white px-4 py-2.5 text-xs flex items-center justify-between shadow-md sticky top-0 z-50">
@@ -497,8 +530,8 @@ export default function GuestVenuePage() {
             {/* Poha Image Hero Banner with Perfectly Proportioned Inside Logo */}
             <div className="relative h-72 w-full overflow-hidden bg-zinc-950">
               <img
-                src="/images/pohe.jpg"
-                alt="Sunanda Canteen Fresh Pohe"
+                src={currentVenue?.heroImage || "/images/pohe.jpg"}
+                alt={venueDisplayName}
                 className="w-full h-full object-cover object-center transform scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/30" />
@@ -594,28 +627,6 @@ export default function GuestVenuePage() {
                 <span>{language === "mr" ? "सुडोकू खेळा" : "Sudoku"}</span>
               </button>
             </div>
-
-            {/* Payment received: thank-you note (the table has been cleared) */}
-            {session && session.orders.length === 0 && session.justPaid && dismissedPaid !== session.justPaid.billNumber && (
-              <div role="status" className="mx-5 mb-4 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-start justify-between gap-3">
-                <div>
-                  <p className="font-bold text-sm">
-                    {language === "mr" ? "पेमेंट मिळाले, धन्यवाद! 🙏" : "Payment received, thank you! 🙏"}
-                  </p>
-                  <p className="text-[11px] mt-0.5">
-                    {language === "mr" ? "बिल" : "Bill"} {session.justPaid.billNumber} • ₹{session.justPaid.total}/- •{" "}
-                    {language === "mr" ? "पुन्हा भेट द्या." : "Please visit again."}
-                  </p>
-                </div>
-                <button
-                  onClick={() => setDismissedPaid(session.justPaid!.billNumber)}
-                  aria-label={language === "mr" ? "बंद करा" : "Dismiss"}
-                  className="shrink-0 p-1 rounded-lg hover:bg-emerald-100"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            )}
 
             {/* Everything ordered at this table until the bill is paid */}
             {session && session.orders.length > 0 && (
@@ -743,13 +754,11 @@ export default function GuestVenuePage() {
                         {language === "mr" ? "जेवण ऑर्डर करा (Digital Menu)" : "Order Food & View Menu"}
                       </h3>
                       <span className="bg-white text-[#C85A2A] text-[9px] font-black px-1.5 py-0.5 rounded shadow-xs">
-                        16 {language === "mr" ? "पदार्थ" : "Items"}
+                        {menuItems.length} {language === "mr" ? "पदार्थ" : "Items"}
                       </span>
                     </div>
                     <p className="text-[11px] text-orange-100 mt-0.5">
-                      {language === "mr"
-                        ? "पोहे, उपमा, थाळी, खिचडी आणि घरगुती नाश्ता"
-                        : "Pohe, Upma, Thalis, Dal Khichdi & fresh meals"}
+                      {categories.map((c) => (language === "mr" ? c.nameMr || c.name : c.name)).slice(0, 4).join(", ")}
                     </p>
                   </div>
                 </div>
@@ -804,8 +813,8 @@ export default function GuestVenuePage() {
                     </div>
                     <p className="text-[11px] text-zinc-500 mt-0.5">
                       {language === "mr"
-                        ? "९ स्टॅम्प गोळा करा आणि मिळवा मोफत थाळी किंवा शिरा"
-                        : "Collect 9 stamps across visits for a free treat"}
+                        ? `${currentVenue?.loyaltyProgram?.targetStamps ?? 9} स्टॅम्प गोळा करा आणि मोफत बक्षीस मिळवा`
+                        : `Collect ${currentVenue?.loyaltyProgram?.targetStamps ?? 9} stamps across visits for a free treat`}
                     </p>
                   </div>
                 </div>
@@ -1200,15 +1209,23 @@ export default function GuestVenuePage() {
                     {language === "mr" ? "मोबाईल *" : "Mobile *"}
                   </label>
                   <input
-                    type="text"
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel"
                     required
+                    maxLength={14}
                     placeholder="9876543210"
-                    value={guestEmail}
-                    onChange={(e) => setGuestEmail(e.target.value)}
+                    value={guestPhone}
+                    onChange={(e) => setGuestPhone(e.target.value)}
                     className="w-full px-3 py-2 bg-zinc-50 border border-zinc-200 rounded-xl"
                   />
                 </div>
-                <Button type="submit" variant="orange" className="w-full text-xs h-10 mt-1">
+                {actionError && (
+                  <p role="alert" className="text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+                    {actionError}
+                  </p>
+                )}
+                <Button type="submit" variant="orange" isLoading={isSubmitting} className="w-full text-xs h-10 mt-1">
                   {language === "mr" ? "कार्ड मिळवा व पहिला स्टॅम्प घ्या" : "Claim Card & 1st Free Stamp"}
                 </Button>
               </form>

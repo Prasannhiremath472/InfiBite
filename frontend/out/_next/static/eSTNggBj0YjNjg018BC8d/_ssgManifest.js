@@ -1,0 +1,1 @@
+self.__SSG_MANIFEST=new Set(["\u002Fsuper-admin\u002Fclients\u002F[id]","\u002Fsuper-admin\u002Fsubscriptions\u002F[id]","\u002Fv\u002F[venueSlug]"]);self.__SSG_MANIFEST_CB&&self.__SSG_MANIFEST_CB()

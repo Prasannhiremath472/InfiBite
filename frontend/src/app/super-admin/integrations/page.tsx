@@ -3,23 +3,22 @@
 import React from "react";
 import { Plug, ShieldAlert } from "lucide-react";
 import { useSuperAdmin } from "@/super-admin/context/SuperAdminContext";
-import { formatUKDateTime } from "@/super-admin/utils/formatters";
+import { formatDateTime } from "@/super-admin/utils/formatters";
 import {
   SABadge,
-  SAButton,
   SACard,
   SAPageHeader,
   statusBadgeVariant,
 } from "@/components/super-admin/ui/Primitives";
 
 export default function IntegrationsPage() {
-  const { db, toggleIntegrationStatus } = useSuperAdmin();
+  const { db } = useSuperAdmin();
 
   return (
     <div className="space-y-5">
       <SAPageHeader
         title="Platform Integrations"
-        description="Manage UK payment rails, transactional email, digital wallet pass signing, and accounting connectors."
+        description="Manage payment gateways (Razorpay / UPI), transactional email, digital wallet pass signing, and accounting connectors."
         badge={
           <SABadge variant="neutral">
             {db.integrations.length} Connectors
@@ -30,7 +29,8 @@ export default function IntegrationsPage() {
       <div className="p-3.5 rounded-lg bg-amber-50/80 border border-amber-200 flex items-start gap-2.5 text-xs text-amber-950">
         <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
         <span>
-          <strong>Live Payment Gateways Disabled:</strong> Stripe Billing & Connect remains disconnected in this frontend prototype to prevent simulated real payment processing.
+          <strong>Nothing is connected yet.</strong> These are the connectors planned for the platform. Subscription payments are recorded manually from Invoices
+          (&ldquo;Mark paid&rdquo;), and invitation links are shared by hand. Each connector needs its provider credentials and a build step before it can be switched on.
         </span>
       </div>
 
@@ -72,21 +72,10 @@ export default function IntegrationsPage() {
             <div className="pt-3 border-t border-zinc-100 flex items-center justify-between text-xs">
               <span className="text-[11px] text-zinc-400">
                 {int.lastSyncedAt
-                  ? `Synced ${formatUKDateTime(int.lastSyncedAt)}`
+                  ? `Synced ${formatDateTime(int.lastSyncedAt)}`
                   : `Env: ${int.environment}`}
               </span>
-              <SAButton
-                variant="outline"
-                size="xs"
-                disabled={int.id === "int_stripe"}
-                onClick={() => toggleIntegrationStatus(int.id)}
-              >
-                {int.id === "int_stripe"
-                  ? "Prototype Locked"
-                  : int.status === "Not Connected"
-                    ? "Connect (Demo)"
-                    : "Disconnect"}
-              </SAButton>
+              <span className="text-[11px] font-medium text-zinc-500">Not available yet</span>
             </div>
           </SACard>
         ))}

@@ -7,7 +7,10 @@ import * as audit from './audit.service.js';
 
 /** Create a loyalty member with the venue's configured target; the first stamp is free on sign-up. */
 export async function enroll(venue, { name, email, phone }, userId = null) {
-  if (await memberRepo.emailExists(venue.id, email)) {
+  if (await memberRepo.phoneExists(venue.id, phone)) {
+    throw ApiError.conflict('This mobile number is already enrolled in the loyalty programme', 'PHONE_ALREADY_ENROLLED');
+  }
+  if (email && (await memberRepo.emailExists(venue.id, email))) {
     throw ApiError.conflict('This email is already enrolled in the loyalty programme', 'EMAIL_ALREADY_ENROLLED');
   }
   const id = newId();
@@ -43,6 +46,9 @@ export async function create(actor, venue, body) {
 
 export async function update(actor, venue, id, patch) {
   await load(venue, id);
+  if (patch.phone && (await memberRepo.phoneExists(venue.id, patch.phone, id))) {
+    throw ApiError.conflict('Another member already uses this mobile number', 'PHONE_ALREADY_ENROLLED');
+  }
   if (patch.email && (await memberRepo.emailExists(venue.id, patch.email, id))) {
     throw ApiError.conflict('Another member already uses this email', 'EMAIL_ALREADY_ENROLLED');
   }

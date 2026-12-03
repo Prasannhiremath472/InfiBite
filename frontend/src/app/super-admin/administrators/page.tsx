@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useSuperAdmin } from "@/super-admin/context/SuperAdminContext";
 import { ClientAdmin, ClientAdminRole } from "@/super-admin/types";
-import { formatUKDateTime } from "@/super-admin/utils/formatters";
+import { formatDateTime } from "@/super-admin/utils/formatters";
 import { SADataTable } from "@/components/super-admin/ui/DataTable";
 import {
   SABadge,
@@ -48,7 +48,7 @@ export default function ClientAdministratorsPage() {
     clientId: db.clients[0]?.id ?? "",
     fullName: "",
     email: "",
-    phone: "+44 7700 900000",
+    phone: "+91 98765 43210",
     designation: "Operations Manager",
     role: "Admin" as ClientAdminRole,
   });
@@ -135,7 +135,7 @@ export default function ClientAdministratorsPage() {
       cell: ({ row }) => (
         <span className="text-xs text-zinc-500">
           {row.original.lastLoginAt
-            ? formatUKDateTime(row.original.lastLoginAt)
+            ? formatDateTime(row.original.lastLoginAt)
             : "Invite Pending"}
         </span>
       ),
@@ -361,31 +361,16 @@ export default function ClientAdministratorsPage() {
       >
         {activityTarget && (
           <div className="space-y-2 text-xs">
-            {activityTarget.loginActivity.length === 0 ? (
-              <p className="text-zinc-500 py-4 text-center">
-                No recorded session activity yet.
+            <div className="p-3 rounded border border-zinc-200 flex items-center justify-between">
+              <div>
+                <p className="font-medium text-zinc-900">Last sign-in</p>
+                <p className="text-[11px] text-zinc-500">{activityTarget.role} · {activityTarget.status}</p>
+              </div>
+              <p className="text-[12px] text-zinc-700 tabular-nums">
+                {activityTarget.lastLoginAt ? formatDateTime(activityTarget.lastLoginAt) : "Has not signed in yet"}
               </p>
-            ) : (
-              activityTarget.loginActivity.map((la) => (
-                <div
-                  key={la.id}
-                  className="p-3 rounded border border-zinc-200 flex items-center justify-between"
-                >
-                  <div>
-                    <p className="font-medium text-zinc-900">{la.device}</p>
-                    <p className="text-[11px] text-zinc-500 font-mono">
-                      {la.ipPlaceholder}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <SABadge variant="emerald">{la.outcome}</SABadge>
-                    <p className="text-[11px] text-zinc-400 mt-0.5">
-                      {formatUKDateTime(la.timestamp)}
-                    </p>
-                  </div>
-                </div>
-              ))
-            )}
+            </div>
+            <p className="text-[11px] text-zinc-400">A detailed per-device sign-in history is not recorded yet.</p>
           </div>
         )}
       </SAModal>

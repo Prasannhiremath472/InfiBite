@@ -31,6 +31,7 @@ export async function authenticate(req, _res, next) {
 
     const user = await userRepo.findById(payload.sub);
     if (!user || user.status !== 'Active') throw ApiError.unauthorized('Account is not active', 'ACCOUNT_INACTIVE');
+    if (user.orgStatus !== 'active') throw ApiError.forbidden('This organization is suspended. Please contact Hospitalia support.', 'ORGANIZATION_SUSPENDED');
 
     req.user = user;
     next();

@@ -27,16 +27,17 @@ import {
   FeatureKey,
   OnboardingDraft,
   OnboardingVenueDraft,
-  UKRegion,
+  IndianState,
 } from "@/super-admin/types";
 import {
   calculateSubscriptionPricing,
   CompleteOnboardingInput,
+  CompleteOnboardingResult,
 } from "@/super-admin/services/superAdminService";
 import {
   addDaysISO,
   addMonthsISO,
-  formatGBPExact,
+  formatINRExact,
   slugify,
 } from "@/super-admin/utils/formatters";
 import {
@@ -60,22 +61,26 @@ const STEPS = [
 
 const BUSINESS_TYPES: ClientBusinessType[] = [
   "Restaurant",
+  "Canteen",
   "Cafe",
-  "Pub",
   "Hotel",
-  "Bar",
+  "Cloud Kitchen",
   "Other",
 ];
 
-const UK_REGIONS: UKRegion[] = [
-  "London",
-  "North West",
-  "South East",
-  "West Midlands",
-  "Yorkshire",
-  "Scotland",
-  "South West",
-  "East of England",
+const INDIAN_STATES: IndianState[] = [
+  "Maharashtra",
+  "Delhi",
+  "Karnataka",
+  "Tamil Nadu",
+  "Gujarat",
+  "Telangana",
+  "West Bengal",
+  "Rajasthan",
+  "Uttar Pradesh",
+  "Kerala",
+  "Goa",
+  "Madhya Pradesh",
 ];
 
 function createEmptyVenue(businessType: ClientBusinessType = "Restaurant"): OnboardingVenueDraft {
@@ -84,7 +89,7 @@ function createEmptyVenue(businessType: ClientBusinessType = "Restaurant"): Onbo
     venueType: businessType,
     slug: "",
     address: "",
-    city: "London",
+    city: "Pune",
     postcode: "",
     phone: "",
     email: "",
@@ -112,11 +117,11 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
       businessEmail: "",
       businessPhone: "",
       website: "",
-      country: "United Kingdom",
-      currency: "GBP",
+      country: "India",
+      currency: "INR",
       billingContact: "",
-      city: "London",
-      region: "London",
+      city: "Pune",
+      region: "Maharashtra",
     }
   );
 
@@ -128,7 +133,7 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
       phone: "",
       designation: "Owner / Managing Director",
       loginEmail: "",
-      authMode: "secure_invite",
+      authMode: "invite",
     }
   );
 
@@ -140,14 +145,14 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
   );
 
   // Step 4: Subscription Plan
-  const defaultPlan = db.plans.find((p) => p.internalId === "professional") ?? db.plans[0];
+  const defaultPlan = db.plans.find((p) => p.internalId === "growth") ?? db.plans[0];
   const [subscription, setSubscription] = useState<OnboardingDraft["subscription"]>(
     initialDraft?.subscription ?? {
-      planId: defaultPlan.id,
+      planId: defaultPlan?.id ?? "",
       billingCycle: "Monthly",
-      customPriceGBP: undefined,
+      customPriceINR: null,
       discountPercent: 0,
-      trialDays: defaultPlan.trialDays,
+      trialDays: db.settings.defaultTrialDays ?? defaultPlan?.trialDays ?? 0,
       startDate: new Date().toISOString().split("T")[0],
     }
   );
@@ -158,15 +163,14 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
     const init: Partial<Record<FeatureKey, boolean>> = {};
     for (const f of db.features) {
       init[f.key] =
-        f.globalEnabled && defaultPlan.includedFeatures.includes(f.key);
+        f.globalEnabled && Boolean(defaultPlan?.includedFeatures.includes(f.key));
     }
     return init;
   });
 
   // Confirmation state
-  const [createdResult, setCreatedResult] = useState<ReturnType<
-    typeof submitOnboarding
-  > | null>(null);
+  const [createdResult, setCreatedResult] = useState<CompleteOnboardingResult | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const selectedPlan =
     db.plans.find((p) => p.id === subscription.planId) ?? db.plans[0];
@@ -176,7 +180,7 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
       calculateSubscriptionPricing({
         plan: selectedPlan,
         billingCycle: subscription.billingCycle,
-        customPriceGBP: subscription.customPriceGBP,
+        customPriceINR: subscription.customPriceINR,
         discountPercent: subscription.discountPercent,
       }),
     [selectedPlan, subscription]
@@ -198,7 +202,7 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
       ...prev,
       planId,
       trialDays: plan.trialDays,
-      customPriceGBP: undefined,
+      customPriceINR: null,
     }));
     // Sync default features to selected plan entitlements
     const nextFeatures: Partial<Record<FeatureKey, boolean>> = {};
@@ -216,7 +220,7 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
       if (!business.businessName.trim())
         nextErrors.businessName = "Business name is required.";
       if (!business.businessEmail.includes("@"))
-        nextErrors.businessEmail = "Valid UK business email required.";
+        nextErrors.businessEmail = "Valid business email required.";
       if (!business.businessPhone.trim())
         nextErrors.businessPhone = "Business phone is required.";
       if (!business.billingContact.trim())
@@ -231,8 +235,6 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
         nextErrors.adminEmail = "Valid admin email is required.";
       if (!admin.phone.trim())
         nextErrors.adminPhone = "Admin phone number is required.";
-      if (!admin.loginEmail.includes("@"))
-        nextErrors.adminLoginEmail = "Valid login email is required.";
     }
 
     if (currentStep === 3) {
@@ -245,7 +247,7 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
         if (!v.address.trim())
           nextErrors[`venue_${idx}_address`] = "Street address is required.";
         if (!v.postcode.trim())
-          nextErrors[`venue_${idx}_postcode`] = "UK postcode is required.";
+          nextErrors[`venue_${idx}_postcode`] = "PIN code is required.";
       });
     }
 
@@ -294,7 +296,7 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
     });
   };
 
-  const handleFinish = (sendInvitation: boolean) => {
+  const handleFinish = async (sendInvitation: boolean) => {
     if (!validateStep(1) || !validateStep(2) || !validateStep(3)) {
       pushToast({
         title: "Missing onboarding details",
@@ -312,8 +314,10 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
       subscription,
       features,
     };
-    const res = submitOnboarding(payload);
-    setCreatedResult(res);
+    setSubmitting(true);
+    const res = await submitOnboarding(payload);
+    setSubmitting(false);
+    if (res) setCreatedResult(res);
   };
 
   if (createdResult) {
@@ -351,10 +355,10 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
               {createdResult.subscription.billingCycle})
             </p>
             <p className="text-[11px] text-zinc-500 mt-0.5 tabular-nums">
-              {formatGBPExact(
+              {formatINRExact(
                 createdResult.subscription.billingCycle === "Annual"
-                  ? createdResult.subscription.effectiveAnnualGBP
-                  : createdResult.subscription.effectiveMonthlyGBP
+                  ? createdResult.subscription.effectiveAnnualINR
+                  : createdResult.subscription.effectiveMonthlyINR
               )}{" "}
               / {createdResult.subscription.billingCycle === "Annual" ? "yr" : "mo"}
             </p>
@@ -366,7 +370,7 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
               {createdResult.admin.fullName}
             </p>
             <p className="text-[11px] text-zinc-500 mt-0.5 truncate">
-              {createdResult.admin.loginEmail}
+              {createdResult.admin.email}
             </p>
           </div>
 
@@ -381,16 +385,14 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
           </div>
         </div>
 
-        {createdResult.admin.invitationToken && (
+        {createdResult.inviteUrl && (
           <div className="p-3.5 rounded-lg bg-emerald-50/50 border border-emerald-200 text-xs space-y-1">
             <p className="font-semibold text-[#064E3B] flex items-center gap-1.5">
               <Mail className="w-3.5 h-3.5" />
-              Secure Invitation Token Generated (No Plaintext Passwords)
+              Invitation link for {createdResult.admin.fullName}
             </p>
-            <p className="text-zinc-600 font-mono break-all">
-              https://admin.hospitalia.co.uk/accept-invite?token=
-              {createdResult.admin.invitationToken}
-            </p>
+            <p className="text-zinc-600 font-mono break-all select-all">{createdResult.inviteUrl}</p>
+            <p className="text-zinc-500">Shown once and valid for a limited time. Send it to the owner yourself; no email is sent automatically.</p>
           </div>
         )}
 
@@ -419,11 +421,11 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
                 businessEmail: "",
                 businessPhone: "",
                 website: "",
-                country: "United Kingdom",
-                currency: "GBP",
+                country: "India",
+                currency: "INR",
                 billingContact: "",
-                city: "London",
-                region: "London",
+                city: "Pune",
+                region: "Maharashtra",
               });
               setVenues([createEmptyVenue("Restaurant")]);
             }}
@@ -492,7 +494,7 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
                 Step 1 — Business Information
               </h2>
               <p className="text-xs text-zinc-500">
-                Register the hospitality legal entity and UK billing contact.
+                Register the hospitality legal entity and billing contact.
               </p>
             </div>
 
@@ -538,7 +540,7 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
 
               <div>
                 <label className="block text-xs font-medium text-zinc-700 mb-1">
-                  Companies House Registration Number (Optional)
+                  GSTIN / CIN (Optional)
                 </label>
                 <SAInput
                   value={business.companyRegNumber}
@@ -577,7 +579,7 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
                   onChange={(e) =>
                     setBusiness({ ...business, businessEmail: e.target.value })
                   }
-                  placeholder="accounts@roseandcrown.co.uk"
+                  placeholder="accounts@example.in"
                 />
                 {errors.businessEmail && (
                   <p className="text-[11px] text-rose-600 mt-1">
@@ -595,7 +597,7 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
                   onChange={(e) =>
                     setBusiness({ ...business, businessPhone: e.target.value })
                   }
-                  placeholder="+44 20 7946 0900"
+                  placeholder="+91 20 2567 0900"
                 />
                 {errors.businessPhone && (
                   <p className="text-[11px] text-rose-600 mt-1">
@@ -613,7 +615,7 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
                   onChange={(e) =>
                     setBusiness({ ...business, website: e.target.value })
                   }
-                  placeholder="https://roseandcrown.co.uk"
+                  placeholder="https://example.in"
                 />
               </div>
 
@@ -627,23 +629,23 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
                     onChange={(e) =>
                       setBusiness({ ...business, city: e.target.value })
                     }
-                    placeholder="London"
+                    placeholder="Pune"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-zinc-700 mb-1">
-                    UK Region
+                    State
                   </label>
                   <SASelect
                     value={business.region}
                     onChange={(e) =>
                       setBusiness({
                         ...business,
-                        region: e.target.value as UKRegion,
+                        region: e.target.value as IndianState,
                       })
                     }
                   >
-                    {UK_REGIONS.map((r) => (
+                    {INDIAN_STATES.map((r) => (
                       <option key={r} value={r}>
                         {r}
                       </option>
@@ -668,7 +670,7 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
                   <label className="block text-xs font-medium text-zinc-700 mb-1">
                     Currency
                   </label>
-                  <SAInput value="GBP (£)" disabled />
+                  <SAInput value="INR (₹)" disabled />
                 </div>
               </div>
             </div>
@@ -728,13 +730,9 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
                   value={admin.email}
                   onChange={(e) => {
                     const val = e.target.value;
-                    setAdmin({
-                      ...admin,
-                      email: val,
-                      loginEmail: admin.loginEmail || val,
-                    });
+                    setAdmin({ ...admin, email: val, loginEmail: val });
                   }}
-                  placeholder="alistair@roseandcrown.co.uk"
+                  placeholder="owner@example.in"
                 />
                 {errors.adminEmail && (
                   <p className="text-[11px] text-rose-600 mt-1">
@@ -752,7 +750,7 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
                   onChange={(e) =>
                     setAdmin({ ...admin, phone: e.target.value })
                   }
-                  placeholder="+44 7700 900112"
+                  placeholder="+91 98765 00112"
                 />
                 {errors.adminPhone && (
                   <p className="text-[11px] text-rose-600 mt-1">
@@ -761,48 +759,6 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
                 )}
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">
-                  Login Email *
-                </label>
-                <SAInput
-                  type="email"
-                  value={admin.loginEmail}
-                  onChange={(e) =>
-                    setAdmin({ ...admin, loginEmail: e.target.value })
-                  }
-                  placeholder="alistair@roseandcrown.co.uk"
-                />
-                {errors.adminLoginEmail && (
-                  <p className="text-[11px] text-rose-600 mt-1">
-                    {errors.adminLoginEmail}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">
-                  Credential Provisioning Method
-                </label>
-                <SASelect
-                  value={admin.authMode}
-                  onChange={(e) =>
-                    setAdmin({
-                      ...admin,
-                      authMode: e.target.value as
-                        | "secure_invite"
-                        | "temp_password_placeholder",
-                    })
-                  }
-                >
-                  <option value="secure_invite">
-                    Secure One-Time Email Invitation (Recommended)
-                  </option>
-                  <option value="temp_password_placeholder">
-                    Provision Account + Force First-Login Password Setup
-                  </option>
-                </SASelect>
-              </div>
             </div>
 
             {/* Invitation Preview */}
@@ -812,14 +768,14 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
                   <Mail className="w-3.5 h-3.5 text-[#064E3B]" />
                   Client Admin Invitation Preview
                 </span>
-                <SABadge variant="emerald">No Plaintext Passwords</SABadge>
+                <SABadge variant="emerald">One-time link</SABadge>
               </div>
               <div className="bg-white border border-zinc-200 rounded-md p-3.5 text-xs space-y-1.5 text-zinc-600">
                 <p>
                   <span className="text-zinc-400">To:</span>{" "}
                   <span className="font-medium text-zinc-900">
                     {admin.fullName || "Primary Owner"} &lt;
-                    {admin.email || "owner@venue.co.uk"}&gt;
+                    {admin.email || "owner@example.in"}&gt;
                   </span>
                 </p>
                 <p>
@@ -828,15 +784,9 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
                   {business.businessName || "Hospitality"} Admin Portal
                 </p>
                 <p className="pt-1 text-zinc-500 leading-relaxed">
-                  Hello {admin.fullName || "there"}, your HOSPITALIA Venue Admin
-                  workspace for{" "}
-                  <strong>{business.businessName || "your business"}</strong> is
-                  ready. Click the secure 48-hour activation link below to set
-                  your password and configure 2FA:
-                </p>
-                <p className="font-mono text-[11px] text-[#064E3B] bg-emerald-50 px-2.5 py-1.5 rounded border border-emerald-200">
-                  https://admin.hospitalia.co.uk/activate?invite=
-                  {slugify(business.businessName || "client")}-secure-token
+                  When you create the client, a one-time link is generated for {admin.fullName || "the owner"} to set a password and open the{" "}
+                  <strong>{business.businessName || "business"}</strong> workspace. The link is shown on the next screen so you can send it by WhatsApp or email;
+                  nothing is sent automatically.
                 </p>
               </div>
             </div>
@@ -1011,7 +961,7 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-zinc-700 mb-1">
-                          Postcode *
+                          PIN code *
                         </label>
                         <SAInput
                           value={v.postcode}
@@ -1136,7 +1086,7 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
                   Step 4 — Subscription Plan & Commercial Terms
                 </h2>
                 <p className="text-xs text-zinc-500">
-                  Choose a GBP plan tier, billing cycle, trial duration, or custom pricing.
+                  Choose a plan tier, billing cycle, trial duration, or custom pricing.
                 </p>
               </div>
               <div className="inline-flex bg-zinc-100 p-0.5 rounded-md text-xs">
@@ -1167,8 +1117,8 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
                   const selected = subscription.planId === plan.id;
                   const price =
                     subscription.billingCycle === "Annual"
-                      ? plan.annualPriceGBP
-                      : plan.monthlyPriceGBP;
+                      ? plan.annualPriceINR
+                      : plan.monthlyPriceINR;
                   return (
                     <button
                       key={plan.id}
@@ -1195,7 +1145,7 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
                         </p>
                         <div className="mt-3">
                           <span className="text-2xl font-semibold text-zinc-950 tabular-nums">
-                            {formatGBPExact(price)}
+                            {formatINRExact(price)}
                           </span>
                           <span className="text-xs text-zinc-500">
                             {" "}
@@ -1218,26 +1168,26 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
               <div>
                 <label className="block text-xs font-medium text-zinc-700 mb-1">
-                  Custom Price Override (£, optional)
+                  Custom Price Override (₹, optional)
                 </label>
                 <SAInput
                   type="number"
                   min={0}
                   step="0.01"
-                  value={subscription.customPriceGBP ?? ""}
+                  value={subscription.customPriceINR ?? ""}
                   onChange={(e) =>
                     setSubscription({
                       ...subscription,
-                      customPriceGBP:
+                      customPriceINR:
                         e.target.value === ""
-                          ? undefined
+                          ? null
                           : Number(e.target.value),
                     })
                   }
-                  placeholder={`Default £${
+                  placeholder={`Default ₹${
                     subscription.billingCycle === "Annual"
-                      ? selectedPlan.annualPriceGBP
-                      : selectedPlan.monthlyPriceGBP
+                      ? selectedPlan.annualPriceINR
+                      : selectedPlan.monthlyPriceINR
                   }`}
                 />
               </div>
@@ -1312,12 +1262,12 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
               </div>
               <div className="font-semibold text-zinc-950 tabular-nums">
                 Effective Charge:{" "}
-                {formatGBPExact(
+                {formatINRExact(
                   subscription.billingCycle === "Annual"
                     ? pricingPreview.effectiveAnnual
                     : pricingPreview.effectiveMonthly
                 )}{" "}
-                + 20% VAT
+                + GST
               </div>
             </div>
           </div>
@@ -1453,7 +1403,7 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
                   {admin.fullName}
                 </p>
                 <p className="text-zinc-600">{admin.designation} (Owner)</p>
-                <p className="text-zinc-500">Login: {admin.loginEmail}</p>
+                <p className="text-zinc-500">Login: {admin.email}</p>
                 <p className="text-zinc-500">Phone: {admin.phone}</p>
               </div>
 
@@ -1480,16 +1430,17 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
                 </p>
                 <p className="text-zinc-600 tabular-nums">
                   Net:{" "}
-                  {formatGBPExact(
+                  {formatINRExact(
                     subscription.billingCycle === "Annual"
                       ? pricingPreview.effectiveAnnual
                       : pricingPreview.effectiveMonthly
                   )}{" "}
-                  · UK VAT (20%):{" "}
-                  {formatGBPExact(
+                  · GST:{" "}
+                  {formatINRExact(
                     (subscription.billingCycle === "Annual"
                       ? pricingPreview.effectiveAnnual
-                      : pricingPreview.effectiveMonthly) * 0.2
+                      : pricingPreview.effectiveMonthly) *
+                      (db.settings.applyGstAutomatically ? db.settings.defaultGstRate / 100 : 0)
                   )}
                 </p>
                 <p className="text-zinc-500">
@@ -1557,6 +1508,7 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
                   type="button"
                   variant="outline"
                   size="md"
+                  disabled={submitting}
                   onClick={() => handleFinish(false)}
                 >
                   Create Client
@@ -1565,10 +1517,11 @@ export const OnboardingWizard: React.FC<{ initialDraft?: OnboardingDraft | null 
                   type="button"
                   variant="primary"
                   size="md"
+                  disabled={submitting}
                   onClick={() => handleFinish(true)}
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>Create & Send Invitation</span>
+                  <span>Create &amp; Get Invitation Link</span>
                 </SAButton>
               </>
             )}

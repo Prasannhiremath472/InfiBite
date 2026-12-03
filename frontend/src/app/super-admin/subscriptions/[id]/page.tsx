@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { pathSegment, useRealPathname } from "@/lib/useRealPathname";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -16,9 +16,9 @@ import { useSuperAdmin } from "@/super-admin/context/SuperAdminContext";
 import { BillingCycle, SubscriptionStatus } from "@/super-admin/types";
 import { previewPlanChange } from "@/super-admin/services/superAdminService";
 import {
-  formatGBPExact,
-  formatUKDate,
-  formatUKDateTime,
+  formatINRExact,
+  formatDate,
+  formatDateTime,
 } from "@/super-admin/utils/formatters";
 import {
   SABadge,
@@ -32,7 +32,7 @@ import {
 } from "@/components/super-admin/ui/Primitives";
 
 export default function SubscriptionDetailPage() {
-  const params = useParams<{ id: string }>();
+  const params = { id: pathSegment(useRealPathname(), 2) };
   const {
     db,
     changeSubscriptionPlan,
@@ -61,7 +61,7 @@ export default function SubscriptionDetailPage() {
 
   const [discountOpen, setDiscountOpen] = useState(false);
   const [discountPct, setDiscountPct] = useState(sub?.discountPercent ?? 10);
-  const [discountNote, setDiscountNote] = useState(sub?.discountNote ?? "");
+  const [discountNote, setDiscountNote] = useState("");
 
   const [trialOpen, setTrialOpen] = useState(false);
   const [extraDays, setExtraDays] = useState(7);
@@ -92,7 +92,7 @@ export default function SubscriptionDetailPage() {
     subscription: sub,
     targetPlan,
     targetCycle,
-    customPriceGBP: customPrice ? Number(customPrice) : undefined,
+    customPriceINR: customPrice ? Number(customPrice) : undefined,
   });
 
   return (
@@ -117,7 +117,7 @@ export default function SubscriptionDetailPage() {
               {sub.id}
             </SABadge>
           </div>
-          <p className="text-xs text-zinc-500 mt-0.5">{sub.termsSnapshot}</p>
+          <p className="text-xs text-zinc-500 mt-0.5">{`Up to ${sub.termsSnapshot.maxVenues} venue${sub.termsSnapshot.maxVenues === 1 ? "" : "s"} · ${sub.termsSnapshot.maxAdmins} admins · ${sub.termsSnapshot.includedFeatures.length} features`}</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -206,10 +206,10 @@ export default function SubscriptionDetailPage() {
         <SACard className="p-4">
           <p className="text-xs text-zinc-500">Billing Amount</p>
           <p className="text-xl font-semibold text-zinc-950 mt-1 tabular-nums">
-            {formatGBPExact(
+            {formatINRExact(
               sub.billingCycle === "Annual"
-                ? sub.effectiveAnnualGBP
-                : sub.effectiveMonthlyGBP
+                ? sub.effectiveAnnualINR
+                : sub.effectiveMonthlyINR
             )}
           </p>
           <p className="text-xs text-zinc-500 mt-0.5">
@@ -219,18 +219,18 @@ export default function SubscriptionDetailPage() {
         <SACard className="p-4">
           <p className="text-xs text-zinc-500">Start Date</p>
           <p className="text-xl font-semibold text-zinc-950 mt-1">
-            {formatUKDate(sub.startDate)}
+            {formatDate(sub.startDate)}
           </p>
           <p className="text-xs text-zinc-500 mt-0.5">Contract inception</p>
         </SACard>
         <SACard className="p-4">
           <p className="text-xs text-zinc-500">Next Billing Date</p>
           <p className="text-xl font-semibold text-zinc-950 mt-1">
-            {formatUKDate(sub.nextBillingDate)}
+            {formatDate(sub.nextBillingDate)}
           </p>
           <p className="text-xs text-zinc-500 mt-0.5">
             {sub.trialEndsAt
-              ? `Trial expires ${formatUKDate(sub.trialEndsAt)}`
+              ? `Trial expires ${formatDate(sub.trialEndsAt)}`
               : "Auto-renew schedule"}
           </p>
         </SACard>
@@ -261,7 +261,7 @@ export default function SubscriptionDetailPage() {
                 <div className="flex items-center justify-between">
                   <span className="font-medium text-zinc-900">{ev.event}</span>
                   <span className="text-[11px] text-zinc-400">
-                    {formatUKDateTime(ev.date)}
+                    {formatDateTime(ev.date)}
                   </span>
                 </div>
                 <p className="text-zinc-500 mt-0.5">{ev.detail}</p>
@@ -298,12 +298,12 @@ export default function SubscriptionDetailPage() {
                 <div>
                   <p className="font-mono font-medium">{inv.invoiceNumber}</p>
                   <p className="text-[11px] text-zinc-500">
-                    {formatUKDate(inv.issueDate)}
+                    {formatDate(inv.issueDate)}
                   </p>
                 </div>
                 <div className="text-right">
                   <p className="font-semibold tabular-nums">
-                    {formatGBPExact(inv.totalGBP)}
+                    {formatINRExact(inv.totalINR)}
                   </p>
                   <SABadge variant={statusBadgeVariant(inv.status)}>
                     {inv.status}
@@ -332,7 +332,7 @@ export default function SubscriptionDetailPage() {
               >
                 {db.plans.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name} (£{p.monthlyPriceGBP}/mo)
+                    {p.name} (₹{p.monthlyPriceINR}/mo)
                   </option>
                 ))}
               </SASelect>
@@ -352,7 +352,7 @@ export default function SubscriptionDetailPage() {
           </div>
           <div>
             <label className="block font-medium mb-1">
-              Custom Negotiated Price (£, optional)
+              Custom Negotiated Price (₹, optional)
             </label>
             <SAInput
               type="number"
@@ -371,13 +371,13 @@ export default function SubscriptionDetailPage() {
             <div className="flex justify-between">
               <span className="text-zinc-500">Current Cycle Charge:</span>
               <span className="tabular-nums">
-                {formatGBPExact(impact.currentCharge)}
+                {formatINRExact(impact.currentCharge)}
               </span>
             </div>
             <div className="flex justify-between">
               <span className="text-zinc-500">New Cycle Charge (net):</span>
               <span className="font-semibold tabular-nums">
-                {formatGBPExact(impact.nextCharge)}
+                {formatINRExact(impact.nextCharge)}
               </span>
             </div>
             <div className="flex justify-between">
@@ -390,15 +390,15 @@ export default function SubscriptionDetailPage() {
                 }`}
               >
                 {impact.deltaPerCycle >= 0 ? "+" : ""}
-                {formatGBPExact(impact.deltaPerCycle)}
+                {formatINRExact(impact.deltaPerCycle)}
               </span>
             </div>
             <div className="flex justify-between pt-1.5 border-t border-zinc-200">
               <span className="text-zinc-700 font-medium">
-                New Total incl. 20% UK VAT:
+                New Total incl. GST:
               </span>
               <span className="font-semibold text-[#064E3B] tabular-nums">
-                {formatGBPExact(impact.totalWithVat)}
+                {formatINRExact(impact.totalWithGst)}
               </span>
             </div>
           </div>
@@ -419,7 +419,7 @@ export default function SubscriptionDetailPage() {
                   subscriptionId: sub.id,
                   targetPlanId,
                   targetCycle,
-                  customPriceGBP: customPrice ? Number(customPrice) : undefined,
+                  customPriceINR: customPrice ? Number(customPrice) : undefined,
                 });
                 setChangeOpen(false);
               }}

@@ -5,8 +5,8 @@ export function mapMember(row) {
     id: row.id,
     venueId: row.venue_id,
     name: row.name,
-    email: row.email,
-    phone: row.phone ?? undefined,
+    email: row.email ?? '',
+    phone: row.phone ?? '',
     registeredAt: iso(row.registered_at),
     currentStamps: row.current_stamps,
     targetStamps: row.target_stamps,
@@ -23,6 +23,7 @@ export function toGuestEnrollment(member) {
     id: member.id,
     name: member.name,
     email: member.email,
+    phone: member.phone,
     currentStamps: member.currentStamps,
     targetStamps: member.targetStamps,
   };

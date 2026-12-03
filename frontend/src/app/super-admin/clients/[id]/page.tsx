@@ -2,7 +2,8 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { pathSegment, useRealPathname } from "@/lib/useRealPathname";
 import {
   ArrowLeft,
   Building2,
@@ -27,9 +28,9 @@ import {
 } from "@/super-admin/types";
 import { previewPlanChange } from "@/super-admin/services/superAdminService";
 import {
-  formatGBPExact,
-  formatUKDate,
-  formatUKDateTime,
+  formatINRExact,
+  formatDate,
+  formatDateTime,
   slugify,
 } from "@/super-admin/utils/formatters";
 import {
@@ -69,7 +70,7 @@ const TABS: { id: TabId; label: string; icon: React.ElementType }[] = [
 ];
 
 export default function ClientDetailPage() {
-  const params = useParams<{ id: string }>();
+  const params = { id: pathSegment(useRealPathname(), 2) };
   const searchParams = useSearchParams();
   const initialTab = (searchParams.get("tab") as TabId) || "overview";
 
@@ -106,7 +107,7 @@ export default function ClientDetailPage() {
     name: "",
     venueType: "Restaurant" as ClientBusinessType,
     address: "",
-    city: client?.city ?? "London",
+    city: client?.city ?? "Pune",
     postcode: "",
     phone: client?.businessPhone ?? "",
     email: client?.businessEmail ?? "",
@@ -218,7 +219,7 @@ export default function ClientDetailPage() {
           </div>
           <p className="text-xs text-zinc-500">
             {client.businessType} · {client.city}, {client.country} · Registered{" "}
-            {formatUKDate(client.createdAt)}
+            {formatDate(client.createdAt)}
           </p>
         </div>
 
@@ -284,16 +285,16 @@ export default function ClientDetailPage() {
             <SACard className="p-4">
               <p className="text-xs text-zinc-500">Monthly Billing Rate</p>
               <p className="text-lg font-semibold text-zinc-950 mt-1 tabular-nums">
-                {formatGBPExact(sub?.effectiveMonthlyGBP ?? 0)}
+                {formatINRExact(sub?.effectiveMonthlyINR ?? 0)}
               </p>
               <p className="text-xs text-zinc-500 mt-1">
-                Next bill: {formatUKDate(sub?.nextBillingDate)}
+                Next bill: {formatDate(sub?.nextBillingDate)}
               </p>
             </SACard>
             <SACard className="p-4">
               <p className="text-xs text-zinc-500">Total Venues & QR/NFC Scans</p>
               <p className="text-lg font-semibold text-zinc-950 mt-1 tabular-nums">
-                {clientVenues.length} venues · {totalScans.toLocaleString("en-GB")}
+                {clientVenues.length} venues · {totalScans.toLocaleString("en-IN")}
               </p>
               <p className="text-xs text-zinc-500 mt-1">
                 Combined QR & NFC engagements
@@ -302,10 +303,10 @@ export default function ClientDetailPage() {
             <SACard className="p-4">
               <p className="text-xs text-zinc-500">Guest Engagement</p>
               <p className="text-lg font-semibold text-zinc-950 mt-1 tabular-nums">
-                {totalSessions.toLocaleString("en-GB")} sessions
+                {totalSessions.toLocaleString("en-IN")} sessions
               </p>
               <p className="text-xs text-zinc-500 mt-1">
-                {totalLoyalty.toLocaleString("en-GB")} loyalty signups
+                {totalLoyalty.toLocaleString("en-IN")} loyalty signups
               </p>
             </SACard>
           </div>
@@ -319,13 +320,13 @@ export default function ClientDetailPage() {
                 <div>
                   <dt className="text-zinc-500">Account Creation</dt>
                   <dd className="font-medium text-zinc-900 mt-0.5">
-                    {formatUKDateTime(client.createdAt)}
+                    {formatDateTime(client.createdAt)}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-zinc-500">Last Platform Activity</dt>
                   <dd className="font-medium text-zinc-900 mt-0.5">
-                    {formatUKDateTime(client.lastActivityAt)}
+                    {formatDateTime(client.lastActivityAt)}
                   </dd>
                 </div>
                 <div>
@@ -413,7 +414,7 @@ export default function ClientDetailPage() {
               </div>
               <div>
                 <label className="block font-medium text-zinc-700 mb-1">
-                  Companies House Number
+                  GSTIN / CIN
                 </label>
                 <SAInput
                   value={bizForm.companyRegNumber ?? ""}
@@ -532,7 +533,7 @@ export default function ClientDetailPage() {
                   <div>
                     <p className="text-zinc-400">QR + NFC</p>
                     <p className="font-semibold text-zinc-900 tabular-nums">
-                      {(v.qrScans + v.nfcTaps).toLocaleString("en-GB")}
+                      {(v.qrScans + v.nfcTaps).toLocaleString("en-IN")}
                     </p>
                   </div>
                   <div>
@@ -616,7 +617,7 @@ export default function ClientDetailPage() {
                       </SABadge>
                     </td>
                     <td className="px-4 py-3 text-zinc-500">
-                      {formatUKDateTime(a.lastLoginAt)}
+                      {formatDateTime(a.lastLoginAt)}
                     </td>
                     <td className="px-4 py-3 flex items-center gap-1.5">
                       <SAButton
@@ -656,11 +657,11 @@ export default function ClientDetailPage() {
                   {sub.status}
                 </SABadge>
               </div>
-              <p className="text-xs text-zinc-500 mt-1">{sub.termsSnapshot}</p>
+              <p className="text-xs text-zinc-500 mt-1">{`Up to ${sub.termsSnapshot.maxVenues} venue${sub.termsSnapshot.maxVenues === 1 ? "" : "s"} · ${sub.termsSnapshot.maxAdmins} admins · ${sub.termsSnapshot.includedFeatures.length} features`}</p>
               <p className="text-xs text-zinc-600 mt-1 tabular-nums">
                 Effective rate:{" "}
-                <strong>{formatGBPExact(sub.effectiveMonthlyGBP)}/mo</strong> ·
-                Next billing: {formatUKDate(sub.nextBillingDate)}
+                <strong>{formatINRExact(sub.effectiveMonthlyINR)}/mo</strong> ·
+                Next billing: {formatDate(sub.nextBillingDate)}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -705,8 +706,7 @@ export default function ClientDetailPage() {
                     <p className="text-zinc-500">{ev.detail}</p>
                   </div>
                   <div className="text-right text-[11px] text-zinc-400">
-                    <p>{formatUKDateTime(ev.date)}</p>
-                    <p>{ev.actor}</p>
+                    <p>{formatDateTime(ev.date)}</p>
                   </div>
                 </div>
               ))}
@@ -739,7 +739,7 @@ export default function ClientDetailPage() {
                   <div className="flex items-center gap-3">
                     <div className="text-right">
                       <p className="font-semibold tabular-nums">
-                        {formatGBPExact(inv.totalGBP)}
+                        {formatINRExact(inv.totalINR)}
                       </p>
                       <SABadge variant={statusBadgeVariant(inv.status)}>
                         {inv.status}
@@ -773,12 +773,12 @@ export default function ClientDetailPage() {
                       {t.id} · {t.invoiceNumber}
                     </p>
                     <p className="text-[11px] text-zinc-500">
-                      {t.paymentMethod} · {formatUKDate(t.paymentDate)}
+                      {t.paymentMethod} · {formatDate(t.createdAt)}
                     </p>
                   </div>
                   <div className="text-right">
                     <p className="font-semibold tabular-nums">
-                      {formatGBPExact(t.amountGBP)}
+                      {formatINRExact(t.amountINR)}
                     </p>
                     <SABadge variant={statusBadgeVariant(t.status)}>
                       {t.status}
@@ -876,7 +876,7 @@ export default function ClientDetailPage() {
                   <p className="text-zinc-500">{l.details}</p>
                 </div>
                 <div className="text-right text-[11px] text-zinc-400 shrink-0">
-                  <p>{formatUKDateTime(l.timestamp)}</p>
+                  <p>{formatDateTime(l.timestamp)}</p>
                   <p>{l.actorName}</p>
                 </div>
               </div>
@@ -958,7 +958,7 @@ export default function ClientDetailPage() {
               </SASelect>
             </div>
             <div>
-              <label className="block font-medium mb-1">Postcode *</label>
+              <label className="block font-medium mb-1">PIN code *</label>
               <SAInput
                 required
                 value={newVenue.postcode}
@@ -1089,7 +1089,7 @@ export default function ClientDetailPage() {
                 >
                   {db.plans.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name} (£{p.monthlyPriceGBP}/mo)
+                      {p.name} (₹{p.monthlyPriceINR}/mo)
                     </option>
                   ))}
                 </SASelect>
@@ -1125,19 +1125,19 @@ export default function ClientDetailPage() {
               <div className="flex justify-between">
                 <span className="text-zinc-500">Current Cycle Charge:</span>
                 <span className="tabular-nums">
-                  {formatGBPExact(changePreview.currentCharge)}
+                  {formatINRExact(changePreview.currentCharge)}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-zinc-500">New Cycle Charge (net):</span>
                 <span className="font-semibold tabular-nums">
-                  {formatGBPExact(changePreview.nextCharge)}
+                  {formatINRExact(changePreview.nextCharge)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-zinc-500">Total incl. 20% UK VAT:</span>
+                <span className="text-zinc-500">Total incl. GST:</span>
                 <span className="font-semibold text-[#064E3B] tabular-nums">
-                  {formatGBPExact(changePreview.totalWithVat)}
+                  {formatINRExact(changePreview.totalWithGst)}
                 </span>
               </div>
             </div>

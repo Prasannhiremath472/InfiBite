@@ -26,7 +26,7 @@ import {
   Tooltip,
 } from "recharts";
 import { useSuperAdmin } from "@/super-admin/context/SuperAdminContext";
-import { formatGBPExact, formatUKDateTime } from "@/super-admin/utils/formatters";
+import { formatINRExact, formatDateTime } from "@/super-admin/utils/formatters";
 import {
   SABadge,
   SACard,
@@ -57,22 +57,21 @@ export default function PlatformAnalyticsPage() {
     };
   }, [db.venues]);
 
-  const growthSeries = [
-    { month: "Jun", clients: 3, revenue: 410 },
-    { month: "Jul", clients: 4, revenue: 529 },
-    { month: "Aug", clients: 5, revenue: 648 },
-    { month: "Sep", clients: 6, revenue: 697 },
-    { month: "Oct", clients: 6, revenue: 746 },
-    {
-      month: "Nov",
-      clients: db.clients.length,
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const growthSeries = Array.from({ length: 6 }, (_, i) => {
+    const now = new Date();
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (5 - i), 1));
+    const key = d.toISOString().slice(0, 7);
+    return {
+      month: MONTHS[d.getUTCMonth()],
+      clients: db.clients.filter((c) => c.createdAt.slice(0, 7) <= key).length,
       revenue: Math.round(
-        db.subscriptions
-          .filter((s) => s.status === "Active")
-          .reduce((sum, s) => sum + s.effectiveMonthlyGBP, 0)
+        db.transactions
+          .filter((t) => t.status === "Success" && t.createdAt.slice(0, 7) === key)
+          .reduce((sum, t) => sum + t.amountINR, 0)
       ),
-    },
-  ];
+    };
+  });
 
   const subDistribution = db.plans.map((p) => ({
     name: p.name,
@@ -94,7 +93,7 @@ export default function PlatformAnalyticsPage() {
       .length,
   }));
 
-  const ukRegions = useMemo(() => {
+  const stateRegions = useMemo(() => {
     const map = new Map<string, number>();
     for (const c of db.clients) {
       map.set(c.region, (map.get(c.region) ?? 0) + 1);
@@ -115,7 +114,7 @@ export default function PlatformAnalyticsPage() {
           ...c,
           sessions,
           venuesCount: venues.length,
-          mrr: sub?.effectiveMonthlyGBP ?? 0,
+          mrr: sub?.effectiveMonthlyINR ?? 0,
         };
       })
       .sort((a, b) => b.sessions - a.sessions)
@@ -123,12 +122,12 @@ export default function PlatformAnalyticsPage() {
   }, [db.clients, db.subscriptions, db.venues]);
 
   const statCards = [
-    { label: "Total QR Scans", value: totals.qrScans.toLocaleString("en-GB"), icon: QrCode },
-    { label: "NFC Taps", value: totals.nfcTaps.toLocaleString("en-GB"), icon: Wifi },
-    { label: "Total Guest Sessions", value: totals.sessions.toLocaleString("en-GB"), icon: Users },
-    { label: "Menu Views", value: totals.menuViews.toLocaleString("en-GB"), icon: Eye },
-    { label: "Loyalty Registrations", value: totals.loyalty.toLocaleString("en-GB"), icon: Award },
-    { label: "Feedback Submissions", value: totals.feedback.toLocaleString("en-GB"), icon: MessageSquare },
+    { label: "Total QR Scans", value: totals.qrScans.toLocaleString("en-IN"), icon: QrCode },
+    { label: "NFC Taps", value: totals.nfcTaps.toLocaleString("en-IN"), icon: Wifi },
+    { label: "Total Guest Sessions", value: totals.sessions.toLocaleString("en-IN"), icon: Users },
+    { label: "Menu Views", value: totals.menuViews.toLocaleString("en-IN"), icon: Eye },
+    { label: "Loyalty Registrations", value: totals.loyalty.toLocaleString("en-IN"), icon: Award },
+    { label: "Feedback Submissions", value: totals.feedback.toLocaleString("en-IN"), icon: MessageSquare },
     { label: "Active Venues", value: String(totals.activeVenues), icon: Store },
     { label: "Client Growth (6m)", value: "+133%", icon: TrendingUp },
   ];
@@ -137,8 +136,8 @@ export default function PlatformAnalyticsPage() {
     <div className="space-y-6">
       <SAPageHeader
         title="Platform Analytics"
-        description="UK-wide guest engagement telemetry, QR vs NFC usage, feature adoption, and regional distribution."
-        badge={<SABadge variant="emerald">Live Telemetry + Demo History</SABadge>}
+        description="Guest engagement telemetry across India, QR vs NFC usage, feature adoption, and regional distribution."
+        badge={<SABadge variant="emerald">Live Telemetry</SABadge>}
       />
 
       {/* 8 Metric Cards */}
@@ -167,18 +166,18 @@ export default function PlatformAnalyticsPage() {
           <h3 className="text-sm font-semibold text-zinc-950 mb-1">
             Revenue & Client Growth
           </h3>
-          <p className="text-xs text-zinc-500 mb-4">Monthly MRR (£) trajectory</p>
+          <p className="text-xs text-zinc-500 mb-4">Payments collected per month (₹)</p>
           <div className="h-60">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={growthSeries}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f4f4f5" />
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `£${v}`} />
+                <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `₹${v}`} />
                 <Tooltip />
                 <Area
                   type="monotone"
                   dataKey="revenue"
-                  name="MRR (£)"
+                  name="Collected (₹)"
                   stroke="#064E3B"
                   fill="#d1fae5"
                   strokeWidth={2}
@@ -247,7 +246,7 @@ export default function PlatformAnalyticsPage() {
         </SACard>
       </div>
 
-      {/* Charts Row 2: Feature Adoption + UK Geographic Distribution */}
+      {/* Charts Row 2: Feature Adoption + Geographic Distribution */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <SACard className="lg:col-span-7">
           <h3 className="text-sm font-semibold text-zinc-950 mb-1">
@@ -276,13 +275,13 @@ export default function PlatformAnalyticsPage() {
 
         <SACard className="lg:col-span-5">
           <h3 className="text-sm font-semibold text-zinc-950 mb-1">
-            Geographic Distribution (UK Regions)
+            Geographic Distribution (States)
           </h3>
           <p className="text-xs text-zinc-500 mb-4">
-            Hospitality client footprint across the United Kingdom
+            Hospitality client footprint across India
           </p>
           <div className="space-y-2.5">
-            {ukRegions.map((r) => {
+            {stateRegions.map((r) => {
               const pct = Math.round((r.clients / Math.max(1, db.clients.length)) * 100);
               return (
                 <div key={r.region} className="space-y-1 text-xs">
@@ -325,10 +324,10 @@ export default function PlatformAnalyticsPage() {
                 </div>
                 <div className="text-right">
                   <p className="font-semibold text-zinc-900 tabular-nums">
-                    {c.sessions.toLocaleString("en-GB")} sessions
+                    {c.sessions.toLocaleString("en-IN")} sessions
                   </p>
                   <p className="text-zinc-500 tabular-nums">
-                    {formatGBPExact(c.mrr)}/mo
+                    {formatINRExact(c.mrr)}/mo
                   </p>
                 </div>
               </div>
@@ -351,7 +350,7 @@ export default function PlatformAnalyticsPage() {
                   <p className="text-zinc-500 truncate">{ev.details}</p>
                 </div>
                 <span className="text-[11px] text-zinc-400 shrink-0">
-                  {formatUKDateTime(ev.timestamp)}
+                  {formatDateTime(ev.timestamp)}
                 </span>
               </div>
             ))}

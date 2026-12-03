@@ -290,12 +290,11 @@ export const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 font-medium text-zinc-700">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                UK Control Plane
+                Control Plane
               </span>
-              <span className="font-mono text-[10px] text-zinc-400">v2.4</span>
             </div>
             <p className="text-[10px] text-zinc-400 mt-0.5">
-              Demo local persistence active
+              Connected to the Hospitalia API
             </p>
           </div>
         )}

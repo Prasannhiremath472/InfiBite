@@ -116,7 +116,7 @@ export function statusBadgeVariant(status: string): SABadgeVariant {
     case "Paid":
     case "Completed":
     case "Resolved":
-    case "Connected (Demo)":
+    case "Connected":
       return "emerald";
     case "Trial":
     case "Trialing":

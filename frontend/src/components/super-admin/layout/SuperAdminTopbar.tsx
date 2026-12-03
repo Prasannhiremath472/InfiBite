@@ -25,7 +25,7 @@ import { useSuperAdmin } from "@/super-admin/context/SuperAdminContext";
 import { SuperAdminRole } from "@/super-admin/types";
 import { cn } from "@/lib/utils";
 import { SABadge, statusBadgeVariant } from "../ui/Primitives";
-import { formatUKDateTime } from "@/super-admin/utils/formatters";
+import { formatDateTime, notificationHref } from "@/super-admin/utils/formatters";
 
 const SEGMENT_LABELS: Record<string, string> = {
   "super-admin": "Super Admin",
@@ -57,11 +57,9 @@ export const SuperAdminTopbar: React.FC<{
   const {
     db,
     currentUser,
-    signInAsRole,
     signOut,
     markNotificationRead,
     markAllNotificationsRead,
-    resetDemoDatabase,
   } = useSuperAdmin();
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -315,7 +313,7 @@ export const SuperAdminTopbar: React.FC<{
                             {i.invoiceNumber}
                           </p>
                           <p className="text-[11px] text-zinc-500">
-                            £{i.totalGBP.toFixed(2)}
+                            ₹{i.totalINR.toFixed(2)}
                           </p>
                         </div>
                       </div>
@@ -444,7 +442,7 @@ export const SuperAdminTopbar: React.FC<{
                     onClick={() => {
                       markNotificationRead(n.id);
                       setNotifOpen(false);
-                      if (n.actionHref) router.push(n.actionHref);
+                      router.push(notificationHref(n.type));
                     }}
                     className={cn(
                       "w-full text-left px-3.5 py-2.5 hover:bg-zinc-50 transition-colors",
@@ -463,7 +461,7 @@ export const SuperAdminTopbar: React.FC<{
                       {n.message}
                     </p>
                     <p className="text-[10px] text-zinc-400 mt-1">
-                      {formatUKDateTime(n.createdAt)}
+                      {formatDateTime(n.createdAt)}
                     </p>
                   </button>
                 ))}
@@ -507,43 +505,6 @@ export const SuperAdminTopbar: React.FC<{
                   <SABadge variant="emerald">{currentUser?.role}</SABadge>
                 </div>
               </div>
-
-              <div className="px-3.5 py-2 border-b border-zinc-100 space-y-1">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1">
-                  <Shield className="w-3 h-3" />
-                  Switch Role (Test RBAC)
-                </p>
-                <div className="grid grid-cols-2 gap-1 pt-1">
-                  {roles.map((r) => (
-                    <button
-                      key={r}
-                      onClick={() => {
-                        signInAsRole(r);
-                        setProfileOpen(false);
-                      }}
-                      className={cn(
-                        "px-2 py-1 rounded text-[11px] text-left border transition-colors",
-                        currentUser?.role === r
-                          ? "border-[#064E3B] bg-emerald-50 text-[#064E3B] font-medium"
-                          : "border-zinc-200 text-zinc-600 hover:bg-zinc-50"
-                      )}
-                    >
-                      {r}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <button
-                onClick={() => {
-                  resetDemoDatabase();
-                  setProfileOpen(false);
-                }}
-                className="w-full px-3.5 py-2 text-left hover:bg-zinc-50 flex items-center gap-2 text-zinc-700"
-              >
-                <RotateCcw className="w-3.5 h-3.5 text-zinc-400" />
-                <span>Reset Demo Data</span>
-              </button>
 
               <button
                 onClick={() => {

@@ -4,14 +4,13 @@ import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ShieldCheck, Lock, ArrowRight, KeyRound, CheckCircle2 } from "lucide-react";
+import { ShieldCheck, Lock, ArrowRight } from "lucide-react";
 import { useSuperAdmin } from "@/super-admin/context/SuperAdminContext";
-import { SuperAdminRole } from "@/super-admin/types";
 import { SABadge, SAButton, SAInput } from "../ui/Primitives";
 
 const loginSchema = z.object({
-  email: z.string().email("Enter a valid @hospitalia.co.uk work email"),
-  password: z.string().min(4, "Passphrase must be at least 4 characters"),
+  email: z.string().email("Enter your work email address"),
+  password: z.string().min(1, "Enter your password"),
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
@@ -19,8 +18,9 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 export const SuperAdminLoginCard: React.FC<{ onSuccess?: () => void }> = ({
   onSuccess,
 }) => {
-  const { signIn, signInAsRole, db } = useSuperAdmin();
+  const { signIn } = useSuperAdmin();
   const [authError, setAuthError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const {
     register,
@@ -28,28 +28,20 @@ export const SuperAdminLoginCard: React.FC<{ onSuccess?: () => void }> = ({
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: {
-      email: "edward@hospitalia.co.uk",
-      password: "hospitalia-dev-owner",
-    },
+    defaultValues: { email: "", password: "" },
   });
 
-  const onSubmit = (data: LoginFormValues) => {
+  const onSubmit = async (data: LoginFormValues) => {
     setAuthError(null);
-    const res = signIn(data.email, data.password);
+    setSubmitting(true);
+    const res = await signIn(data.email, data.password);
+    setSubmitting(false);
     if (!res.ok) {
       setAuthError(res.error ?? "Authentication failed.");
       return;
     }
     onSuccess?.();
   };
-
-  const roles: { role: SuperAdminRole; desc: string }[] = [
-    { role: "Super Owner", desc: "Full control + delete & ownership" },
-    { role: "Super Admin", desc: "Operations, onboarding & plans" },
-    { role: "Finance Admin", desc: "Billing, invoices & subscriptions" },
-    { role: "Support Admin", desc: "Clients, venues & tickets only" },
-  ];
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] flex flex-col justify-center items-center p-4">
@@ -63,10 +55,10 @@ export const SuperAdminLoginCard: React.FC<{ onSuccess?: () => void }> = ({
             <span className="text-base font-semibold tracking-tight text-zinc-950">
               HOSPITALIA
             </span>
-            <SABadge variant="emerald">Developer Super Admin</SABadge>
+            <SABadge variant="emerald">Platform Console</SABadge>
           </div>
           <p className="text-xs text-zinc-500 mt-1">
-            Internal SaaS Platform Control Plane · UK Production Prototype
+            Internal SaaS Platform Control Plane
           </p>
         </div>
 
@@ -78,20 +70,23 @@ export const SuperAdminLoginCard: React.FC<{ onSuccess?: () => void }> = ({
                 Sign in to Platform Console
               </h1>
               <p className="text-xs text-zinc-500">
-                Isolated from Venue Admin & Guest Hub sessions
+                Separate from venue admin and guest sessions
               </p>
             </div>
             <Lock className="w-4 h-4 text-zinc-400" />
           </div>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
             <div>
-              <label className="block text-xs font-medium text-zinc-700 mb-1">
-                Internal Work Email
+              <label htmlFor="sa-email" className="block text-xs font-medium text-zinc-700 mb-1">
+                Work Email
               </label>
               <SAInput
+                id="sa-email"
                 type="email"
-                placeholder="edward@hospitalia.co.uk"
+                autoComplete="username"
+                inputMode="email"
+                placeholder="you@company.com"
                 {...register("email")}
               />
               {errors.email && (
@@ -102,11 +97,13 @@ export const SuperAdminLoginCard: React.FC<{ onSuccess?: () => void }> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-700 mb-1">
-                Developer Passphrase
+              <label htmlFor="sa-password" className="block text-xs font-medium text-zinc-700 mb-1">
+                Password
               </label>
               <SAInput
+                id="sa-password"
                 type="password"
+                autoComplete="current-password"
                 placeholder="••••••••••••"
                 {...register("password")}
               />
@@ -118,61 +115,21 @@ export const SuperAdminLoginCard: React.FC<{ onSuccess?: () => void }> = ({
             </div>
 
             {authError && (
-              <div className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-md px-3 py-2">
+              <div role="alert" className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-md px-3 py-2">
                 {authError}
               </div>
             )}
 
-            <SAButton type="submit" variant="primary" size="lg" className="w-full">
-              <span>Authenticate & Enter Console</span>
+            <SAButton type="submit" variant="primary" size="lg" className="w-full" disabled={submitting}>
+              <span>{submitting ? "Signing in…" : "Sign in"}</span>
               <ArrowRight className="w-4 h-4" />
             </SAButton>
           </form>
-
-          {/* 1-Click Role Access for Prototype Evaluation */}
-          <div className="pt-4 border-t border-zinc-100 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-                <KeyRound className="w-3 h-3" />
-                Quick Demo Role Access
-              </span>
-              <span className="text-[11px] text-zinc-400">RBAC Active</span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              {roles.map((item) => {
-                const user = db.superAdminUsers.find((u) => u.role === item.role);
-                return (
-                  <button
-                    key={item.role}
-                    type="button"
-                    onClick={() => {
-                      signInAsRole(item.role);
-                      onSuccess?.();
-                    }}
-                    className="text-left p-2.5 rounded-lg border border-zinc-200 hover:border-[#064E3B] hover:bg-emerald-50/40 transition-colors group"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-zinc-900 group-hover:text-[#064E3B]">
-                        {item.role}
-                      </span>
-                      <CheckCircle2 className="w-3.5 h-3.5 text-zinc-300 group-hover:text-[#064E3B]" />
-                    </div>
-                    <p className="text-[11px] text-zinc-500 mt-0.5 line-clamp-1">
-                      {user?.name ?? item.desc}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
         </div>
 
         <div className="flex items-center justify-center gap-2 text-[11px] text-zinc-400">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
-          <span>
-            2FA Enforced Policy · Local Demo Persistence · UK Market (GBP)
-          </span>
+          <span>India Market (INR) · Authorised platform staff only</span>
         </div>
       </div>
     </div>
@@ -187,9 +144,9 @@ export const SuperAdminAuthGate: React.FC<{ children: React.ReactNode }> = ({
   if (!hydrated) {
     return (
       <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center">
-        <div className="flex items-center gap-2.5 text-xs font-medium text-zinc-500">
+        <div role="status" className="flex items-center gap-2.5 text-xs font-medium text-zinc-500">
           <div className="w-4 h-4 border-2 border-[#064E3B] border-t-transparent rounded-full animate-spin" />
-          <span>Loading Hospitalia Super Admin...</span>
+          <span>Loading Hospitalia Platform Console…</span>
         </div>
       </div>
     );

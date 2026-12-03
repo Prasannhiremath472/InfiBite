@@ -30,7 +30,7 @@ export const trackScan = (slug: string, plaqueCode?: string, source: "qr" | "nfc
 export const trackMenuView = (slug: string, itemId: string) => beacon(slug, { type: "menu_view", itemId });
 export const trackReviewClick = (slug: string) => beacon(slug, { type: "review_click" });
 
-export const enrollMember = (slug: string, input: { name: string; email: string; phone?: string }) =>
+export const enrollMember = (slug: string, input: { name: string; phone: string; email?: string }) =>
   post<GuestEnrollment>(`${base(slug)}/members`, input, { auth: false }).then((r) => r.data);
 
 export const submitFeedback = (slug: string, message: string) =>

@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useSuperAdmin } from "@/super-admin/context/SuperAdminContext";
 import { InvoiceRecord, TransactionRecord } from "@/super-admin/types";
-import { formatGBPExact, formatUKDateTime } from "@/super-admin/utils/formatters";
+import { formatINRExact, formatDateTime } from "@/super-admin/utils/formatters";
 import { SADataTable } from "@/components/super-admin/ui/DataTable";
 import {
   SABadge,
@@ -41,21 +41,20 @@ export default function BillingPaymentsPage() {
 
   const kpis = useMemo(() => {
     const collected = db.transactions
-      .filter((t) => t.status === "Paid")
-      .reduce((s, t) => s + t.amountGBP, 0);
+      .filter((t) => t.status === "Success")
+      .reduce((s, t) => s + t.amountINR, 0);
     const pending = db.invoices
       .filter((i) => i.status === "Pending" || i.status === "Overdue")
-      .reduce((s, i) => s + i.totalGBP, 0);
+      .reduce((s, i) => s + i.totalINR, 0);
     const failed = db.transactions
       .filter((t) => t.status === "Failed")
-      .reduce((s, t) => s + t.amountGBP, 0);
-    const refunds = db.transactions.reduce(
-      (s, t) => s + (t.refundedAmountGBP ?? 0),
-      0
-    );
+      .reduce((s, t) => s + t.amountINR, 0);
+    const refunds = db.transactions
+      .filter((t) => t.status === "Refunded")
+      .reduce((s, t) => s + t.amountINR, 0);
     const mrr = db.subscriptions
       .filter((s) => s.status === "Active")
-      .reduce((s, sub) => s + sub.effectiveMonthlyGBP, 0);
+      .reduce((s, sub) => s + sub.effectiveMonthlyINR, 0);
     const totalRevenue = collected - refunds;
 
     return { totalRevenue, mrr, collected, pending, failed, refunds };
@@ -121,11 +120,11 @@ export default function BillingPaymentsPage() {
       },
     },
     {
-      accessorKey: "amountGBP",
+      accessorKey: "amountINR",
       header: "Amount",
       cell: ({ row }) => (
         <span className="font-semibold tabular-nums text-zinc-950">
-          {formatGBPExact(row.original.amountGBP)}
+          {formatINRExact(row.original.amountINR)}
         </span>
       ),
     },
@@ -138,7 +137,7 @@ export default function BillingPaymentsPage() {
       header: "Payment Date",
       cell: ({ row }) => (
         <span className="text-xs text-zinc-500 tabular-nums">
-          {formatUKDateTime(row.original.paymentDate)}
+          {formatDateTime(row.original.createdAt)}
         </span>
       ),
     },
@@ -173,13 +172,13 @@ export default function BillingPaymentsPage() {
                 <span>Invoice</span>
               </SAButton>
             )}
-            {row.original.status === "Paid" && (
+            {row.original.status === "Success" && (
               <SAButton
                 variant="ghost"
                 size="xs"
                 onClick={() => {
                   setRefundTarget(row.original);
-                  setRefundAmount(row.original.amountGBP);
+                  setRefundAmount(row.original.amountINR);
                   setRefundReason("");
                 }}
               >
@@ -197,8 +196,8 @@ export default function BillingPaymentsPage() {
     <div className="space-y-5">
       <SAPageHeader
         title="Billing & Payments"
-        description="GBP financial ledger, demo transaction monitoring, collections, and refunds."
-        badge={<SABadge variant="amber">Demo Ledger · Live Gateway Disconnected</SABadge>}
+        description="INR financial ledger, transaction monitoring, collections, and refunds."
+        badge={<SABadge variant="amber">Manual ledger · Gateway not connected</SABadge>}
         actions={
           <Link href="/super-admin/invoices">
             <SAButton variant="outline" size="sm">
@@ -211,7 +210,7 @@ export default function BillingPaymentsPage() {
       <div className="p-3.5 rounded-lg bg-amber-50/80 border border-amber-200 flex items-start gap-2.5 text-xs text-amber-950">
         <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
         <span>
-          <strong>Prototype Payment Notice:</strong> Live payment processing (Stripe / GoCardless) is not connected in this frontend prototype. All figures below reflect demo GBP transactions and manual ledger reconciliations.
+          <strong>Payment gateway not connected:</strong> online collection (Razorpay / UPI) is not connected yet. Payments are recorded manually from this console, and all figures below are in INR.
         </span>
       </div>
 
@@ -228,7 +227,7 @@ export default function BillingPaymentsPage() {
           <SACard key={k.label} className="p-3.5">
             <p className="text-[11px] font-medium text-zinc-500">{k.label}</p>
             <p className="text-lg font-semibold text-zinc-950 mt-1 tabular-nums">
-              {formatGBPExact(k.val)}
+              {formatINRExact(k.val)}
             </p>
           </SACard>
         ))}
@@ -275,7 +274,7 @@ export default function BillingPaymentsPage() {
       <SAModal
         isOpen={Boolean(refundTarget)}
         onClose={() => setRefundTarget(null)}
-        title={`Record Demo Refund — ${refundTarget?.invoiceNumber ?? ""}`}
+        title={`Record Refund — ${refundTarget?.invoiceNumber ?? ""}`}
         maxWidth="sm"
       >
         {refundTarget && (
@@ -289,13 +288,13 @@ export default function BillingPaymentsPage() {
           >
             <div>
               <label className="block font-medium mb-1">
-                Refund Amount (£, max {formatGBPExact(refundTarget.amountGBP)})
+                Refund Amount (₹, max {formatINRExact(refundTarget.amountINR)})
               </label>
               <SAInput
                 type="number"
                 step="0.01"
                 min={0.01}
-                max={refundTarget.amountGBP}
+                max={refundTarget.amountINR}
                 value={refundAmount}
                 onChange={(e) => setRefundAmount(Number(e.target.value) || 0)}
               />

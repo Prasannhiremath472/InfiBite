@@ -40,31 +40,6 @@ export const AdminTopNav: React.FC = () => {
     return { href, label };
   });
 
-  // Mock notifications
-  const notifications = [
-    {
-      id: "n1",
-      title: "New Anonymous Feedback Received",
-      desc: "Delivered via Marylebone plaque. Scheduled delivery completed.",
-      time: "10 mins ago",
-      unread: true,
-    },
-    {
-      id: "n2",
-      title: "Google Review Target Milestone",
-      desc: "Sunanda Canteen reached 340+ verified 5-star customer ratings.",
-      time: "2 hours ago",
-      unread: false,
-    },
-    {
-      id: "n3",
-      title: "Allergen Compliance Matrix Synced",
-      desc: "All 14 major allergens verified across the menu.",
-      time: "1 day ago",
-      unread: false,
-    },
-  ];
-
   return (
     <>
       <header className="h-16 bg-white border-b border-zinc-200/80 sticky top-0 z-20 px-3 sm:px-6 gap-2 flex items-center justify-between">
@@ -181,36 +156,24 @@ export const AdminTopNav: React.FC = () => {
               title="Notifications"
             >
               <Bell className="w-4 h-4" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#5D4037] rounded-full ring-2 ring-white" />
             </button>
 
             {notificationsOpen && (
               <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-zinc-200 p-2 z-50 text-xs">
                 <div className="px-3 py-2 border-b border-zinc-100 flex items-center justify-between">
                   <span className="font-semibold text-zinc-900">Notifications</span>
-                  <span className="text-[10px] bg-[#F5EEE6] text-[#3E2723] px-1.5 py-0.5 rounded-full font-bold">
-                    1 New
-                  </span>
                 </div>
-                <div className="divide-y divide-zinc-50 max-h-72 overflow-y-auto">
-                  {notifications.map((n) => (
-                    <div
-                      key={n.id}
-                      className={`p-3 hover:bg-zinc-50 transition-colors ${
-                        n.unread ? "bg-[#FAF6F0]" : ""
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <p className="font-semibold text-zinc-800 text-[11px]">
-                          {n.title}
-                        </p>
-                        <span className="text-[9px] text-zinc-400">{n.time}</span>
-                      </div>
-                      <p className="text-[10px] text-zinc-500 mt-1 leading-relaxed">
-                        {n.desc}
-                      </p>
-                    </div>
-                  ))}
+                <div className="p-4 text-center space-y-2">
+                  <p className="text-[11px] text-zinc-600 leading-relaxed">
+                    New orders and waiter calls appear on the Orders &amp; Calls page, with a sound alert while it is open.
+                  </p>
+                  <Link
+                    href="/admin/orders"
+                    onClick={() => setNotificationsOpen(false)}
+                    className="inline-block text-[11px] font-semibold text-[#5D4037] hover:underline"
+                  >
+                    Open Orders &amp; Calls
+                  </Link>
                 </div>
               </div>
             )}

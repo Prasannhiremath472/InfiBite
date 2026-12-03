@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Bell, CheckCheck, AlertCircle, Clock, UserPlus, Repeat, Info } from "lucide-react";
 import { useSuperAdmin } from "@/super-admin/context/SuperAdminContext";
 import { NotificationType } from "@/super-admin/types";
-import { formatUKDateTime } from "@/super-admin/utils/formatters";
+import { formatDateTime, notificationHref } from "@/super-admin/utils/formatters";
 import {
   SABadge,
   SAButton,
@@ -109,14 +109,14 @@ export default function NotificationsPage() {
                     </div>
                     <p className="text-xs text-zinc-600 mt-0.5">{n.message}</p>
                     <p className="text-[11px] text-zinc-400 mt-1">
-                      {formatUKDateTime(n.createdAt)}
+                      {formatDateTime(n.createdAt)}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  {n.actionHref && (
-                    <Link href={n.actionHref}>
+                  {(
+                    <Link href={notificationHref(n.type)}>
                       <SAButton variant="outline" size="xs">
                         Inspect
                       </SAButton>

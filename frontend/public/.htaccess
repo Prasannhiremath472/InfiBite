@@ -5,6 +5,10 @@ RewriteEngine On
 # in the browser and the venue is fetched from the API, so new venues work without a rebuild.
 RewriteRule ^v/[^/]+/?$ /v/sunanda-canteen/index.html [L]
 
+# Platform console: client and subscription detail pages share one pre-rendered shell per section.
+RewriteRule ^super-admin/clients/[^/]+/?$ /super-admin/clients/_/index.html [L]
+RewriteRule ^super-admin/subscriptions/[^/]+/?$ /super-admin/subscriptions/_/index.html [L]
+
 # Basic hardening headers
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"

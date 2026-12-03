@@ -114,6 +114,9 @@ export async function acceptInvite({ token, password, name }, ip) {
   await withTransaction(async (conn) => {
     await userRepo.activateWithPassword(conn, user.id, hash);
     if (name) await userRepo.update(conn, user.id, { name });
+    if (user.role === 'Owner') {
+      await conn.query("UPDATE organizations SET onboarding_status = 'Completed' WHERE id = ? AND onboarding_status = 'In Setup'", [user.organizationId]);
+    }
   });
   const active = await userRepo.findById(user.id);
   const tokens = await issueTokens(active);

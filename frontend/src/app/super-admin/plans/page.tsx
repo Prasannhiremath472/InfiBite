@@ -17,7 +17,7 @@ import {
   PlanStatus,
   SubscriptionPlan,
 } from "@/super-admin/types";
-import { formatGBPExact, slugify } from "@/super-admin/utils/formatters";
+import { formatINRExact, slugify } from "@/super-admin/utils/formatters";
 import {
   SABadge,
   SAButton,
@@ -44,17 +44,12 @@ export default function SubscriptionPlansPage() {
     name: "",
     internalId: "",
     description: "",
-    monthlyPriceGBP: 79,
-    annualPriceGBP: 790,
+    monthlyPriceINR: 1499,
+    annualPriceINR: 14990,
     trialDays: 14,
     maxVenues: 2,
     maxAdmins: 5,
-    includedFeatures: [
-      "digital_menu",
-      "qr_nfc",
-      "wifi",
-      "google_reviews",
-    ] as FeatureKey[],
+    includedFeatures: ["digital_menu", "qr_nfc_plaques", "table_billing", "google_reviews"] as FeatureKey[],
     status: "Active" as PlanStatus,
   });
 
@@ -64,12 +59,12 @@ export default function SubscriptionPlansPage() {
       name: "",
       internalId: "",
       description: "",
-      monthlyPriceGBP: 79,
-      annualPriceGBP: 790,
+      monthlyPriceINR: 1499,
+      annualPriceINR: 14990,
       trialDays: 14,
       maxVenues: 2,
       maxAdmins: 5,
-      includedFeatures: ["digital_menu", "qr_nfc", "wifi", "google_reviews"],
+      includedFeatures: ["digital_menu", "qr_nfc_plaques", "table_billing", "google_reviews"],
       status: "Active",
     });
     setModalOpen(true);
@@ -81,8 +76,8 @@ export default function SubscriptionPlansPage() {
       name: plan.name,
       internalId: plan.internalId,
       description: plan.description,
-      monthlyPriceGBP: plan.monthlyPriceGBP,
-      annualPriceGBP: plan.annualPriceGBP,
+      monthlyPriceINR: plan.monthlyPriceINR,
+      annualPriceINR: plan.annualPriceINR,
       trialDays: plan.trialDays,
       maxVenues: plan.maxVenues,
       maxAdmins: plan.maxAdmins,
@@ -118,7 +113,7 @@ export default function SubscriptionPlansPage() {
     <div className="space-y-6">
       <SAPageHeader
         title="Subscription Plans"
-        description="Configure UK SaaS pricing tiers, seat/venue limits, trial periods, and plan entitlements."
+        description="Configure SaaS pricing tiers, seat/venue limits, trial periods, and plan entitlements."
         badge={<SABadge variant="neutral">{db.plans.length} Plans</SABadge>}
         actions={
           <SAButton variant="primary" size="md" onClick={openCreateModal}>
@@ -174,13 +169,13 @@ export default function SubscriptionPlansPage() {
                   <div>
                     <p className="text-[11px] text-zinc-500">Monthly</p>
                     <p className="text-lg font-semibold text-zinc-950 tabular-nums">
-                      {formatGBPExact(plan.monthlyPriceGBP)}
+                      {formatINRExact(plan.monthlyPriceINR)}
                     </p>
                   </div>
                   <div>
                     <p className="text-[11px] text-zinc-500">Annual</p>
                     <p className="text-lg font-semibold text-zinc-950 tabular-nums">
-                      {formatGBPExact(plan.annualPriceGBP)}
+                      {formatINRExact(plan.annualPriceINR)}
                     </p>
                   </div>
                 </div>
@@ -291,14 +286,14 @@ export default function SubscriptionPlansPage() {
             <tbody className="divide-y divide-zinc-100">
               <tr>
                 <td className="px-5 py-2.5 font-medium text-zinc-800">
-                  Monthly Price (GBP)
+                  Monthly Price (INR)
                 </td>
                 {db.plans.map((p) => (
                   <td
                     key={p.id}
                     className="px-4 py-2.5 text-center font-semibold tabular-nums"
                   >
-                    {formatGBPExact(p.monthlyPriceGBP)}
+                    {formatINRExact(p.monthlyPriceINR)}
                   </td>
                 ))}
               </tr>
@@ -339,7 +334,7 @@ export default function SubscriptionPlansPage() {
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editingId ? "Edit Subscription Plan" : "Create Subscription Plan"}
-        description="Configure GBP pricing, trial period, resource limits, and feature entitlements."
+        description="Configure INR pricing, trial period, resource limits, and feature entitlements."
         maxWidth="2xl"
       >
         <form className="space-y-4 text-xs" onSubmit={handleSave}>
@@ -385,34 +380,34 @@ export default function SubscriptionPlansPage() {
             </div>
             <div>
               <label className="block font-medium mb-1">
-                Monthly Price (£) *
+                Monthly Price (₹) *
               </label>
               <SAInput
                 type="number"
                 min={0}
                 step="0.01"
-                value={form.monthlyPriceGBP}
+                value={form.monthlyPriceINR}
                 onChange={(e) =>
                   setForm({
                     ...form,
-                    monthlyPriceGBP: Number(e.target.value) || 0,
+                    monthlyPriceINR: Number(e.target.value) || 0,
                   })
                 }
               />
             </div>
             <div>
               <label className="block font-medium mb-1">
-                Annual Price (£) *
+                Annual Price (₹) *
               </label>
               <SAInput
                 type="number"
                 min={0}
                 step="0.01"
-                value={form.annualPriceGBP}
+                value={form.annualPriceINR}
                 onChange={(e) =>
                   setForm({
                     ...form,
-                    annualPriceGBP: Number(e.target.value) || 0,
+                    annualPriceINR: Number(e.target.value) || 0,
                   })
                 }
               />

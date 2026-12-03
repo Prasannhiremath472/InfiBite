@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import { Send, CheckCircle2, MessageSquare } from "lucide-react";
 import { useSuperAdmin } from "@/super-admin/context/SuperAdminContext";
 import { TicketPriority, TicketStatus } from "@/super-admin/types";
-import { formatUKDateTime } from "@/super-admin/utils/formatters";
+import { formatDateTime } from "@/super-admin/utils/formatters";
 import {
   SABadge,
   SAButton,
@@ -137,7 +137,7 @@ export default function SupportTicketsPage() {
                     </h2>
                     <p className="text-xs text-zinc-500">
                       Client: <strong>{activeClient?.businessName}</strong> ·
-                      Created {formatUKDateTime(activeTicket.createdAt)}
+                      Created {formatDateTime(activeTicket.createdAt)}
                     </p>
                   </div>
 
@@ -164,14 +164,15 @@ export default function SupportTicketsPage() {
                       Assigned Agent
                     </label>
                     <SASelect
-                      value={activeTicket.assignedAgentId}
+                      value={activeTicket.assignedAgentId ?? ""}
                       onChange={(e) =>
                         updateTicketMeta(activeTicket.id, {
-                          assignedAgentId: e.target.value,
+                          assignedAgentId: e.target.value || null,
                         })
                       }
                       className="h-8 text-xs"
                     >
+                      <option value="">Unassigned</option>
                       {db.superAdminUsers.map((u) => (
                         <option key={u.id} value={u.id}>
                           {u.name}
@@ -228,7 +229,7 @@ export default function SupportTicketsPage() {
                       key={m.id}
                       className={cn(
                         "p-3.5 rounded-lg border text-xs",
-                        m.senderType === "support"
+                        m.senderType === "Agent"
                           ? "bg-emerald-50/40 border-emerald-200 ml-6"
                           : "bg-zinc-50 border-zinc-200 mr-6"
                       )}
@@ -237,11 +238,11 @@ export default function SupportTicketsPage() {
                         <span className="font-semibold text-zinc-900">
                           {m.senderName}{" "}
                           <span className="text-[10px] font-normal text-zinc-500">
-                            ({m.senderType === "support" ? "Hospitalia Ops" : "Client"})
+                            ({m.senderType === "Agent" ? "Hospitalia Ops" : m.senderType === "System" ? "System" : "Client"})
                           </span>
                         </span>
                         <span className="text-[11px] text-zinc-400">
-                          {formatUKDateTime(m.timestamp)}
+                          {formatDateTime(m.timestamp)}
                         </span>
                       </div>
                       <p className="text-zinc-700 leading-relaxed">{m.body}</p>

@@ -5,7 +5,7 @@ import { ColumnDef } from "@tanstack/react-table";
 import { Download, Search } from "lucide-react";
 import { useSuperAdmin } from "@/super-admin/context/SuperAdminContext";
 import { AuditLogEntry } from "@/super-admin/types";
-import { formatUKDateTime } from "@/super-admin/utils/formatters";
+import { formatDateTime } from "@/super-admin/utils/formatters";
 import { SADataTable } from "@/components/super-admin/ui/DataTable";
 import {
   SABadge,
@@ -42,7 +42,7 @@ export default function AuditLogsPage() {
     const body = rows
       .map(
         (r) =>
-          `"${r.id}","${r.timestamp}","${r.category}","${r.event}","${r.actorName}","${r.clientName ?? ""}","${r.entityType}:${r.entityId}","${r.ipPlaceholder}"`
+          `"${r.id}","${r.timestamp}","${r.category}","${r.event}","${r.actorName}","${r.clientName ?? ""}","${r.entityType}:${r.entityId}","${r.ipAddress}"`
       )
       .join("\n");
     const blob = new Blob([header + body], { type: "text/csv" });
@@ -92,7 +92,7 @@ export default function AuditLogsPage() {
       header: "Timestamp",
       cell: ({ row }) => (
         <span className="text-xs text-zinc-500 tabular-nums">
-          {formatUKDateTime(row.original.timestamp)}
+          {formatDateTime(row.original.timestamp)}
         </span>
       ),
     },
@@ -106,11 +106,11 @@ export default function AuditLogsPage() {
       ),
     },
     {
-      accessorKey: "ipPlaceholder",
+      accessorKey: "ipAddress",
       header: "IP / Source",
       cell: ({ row }) => (
         <span className="font-mono text-xs text-zinc-500">
-          {row.original.ipPlaceholder}
+          {row.original.ipAddress}
         </span>
       ),
     },

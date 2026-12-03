@@ -7,7 +7,7 @@ import { ColumnDef } from "@tanstack/react-table";
 import { Search, Eye } from "lucide-react";
 import { useSuperAdmin } from "@/super-admin/context/SuperAdminContext";
 import { SubscriptionRecord } from "@/super-admin/types";
-import { formatGBPExact, formatUKDate } from "@/super-admin/utils/formatters";
+import { formatINRExact, formatDate } from "@/super-admin/utils/formatters";
 import { SADataTable } from "@/components/super-admin/ui/DataTable";
 import {
   SABadge,
@@ -83,16 +83,16 @@ export default function SubscriptionsPage() {
       header: "Cycle",
     },
     {
-      accessorKey: "effectiveMonthlyGBP",
+      accessorKey: "effectiveMonthlyINR",
       header: "Amount",
       cell: ({ row }) => {
         const isAnnual = row.original.billingCycle === "Annual";
         return (
           <span className="font-semibold tabular-nums text-zinc-900">
-            {formatGBPExact(
+            {formatINRExact(
               isAnnual
-                ? row.original.effectiveAnnualGBP
-                : row.original.effectiveMonthlyGBP
+                ? row.original.effectiveAnnualINR
+                : row.original.effectiveMonthlyINR
             )}
             <span className="text-[11px] font-normal text-zinc-500">
               /{isAnnual ? "yr" : "mo"}
@@ -106,7 +106,7 @@ export default function SubscriptionsPage() {
       header: "Start Date",
       cell: ({ row }) => (
         <span className="text-xs text-zinc-500 tabular-nums">
-          {formatUKDate(row.original.startDate)}
+          {formatDate(row.original.startDate)}
         </span>
       ),
     },
@@ -115,7 +115,7 @@ export default function SubscriptionsPage() {
       header: "Next Billing",
       cell: ({ row }) => (
         <span className="text-xs text-zinc-700 tabular-nums">
-          {formatUKDate(row.original.nextBillingDate)}
+          {formatDate(row.original.nextBillingDate)}
         </span>
       ),
     },
